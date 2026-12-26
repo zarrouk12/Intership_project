@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>{{ sheet.code }} - {{ sheet.title }}</title>
+<style>
+  body { font: 14px/1.5 "Segoe UI", Arial, sans-serif; color: #0f1729; max-width: 800px; margin: 40px auto; padding: 0 24px; }
+  h1 { font: 600 28px/1.2 "Segoe UI", Arial, sans-serif; margin: 0 0 4px; }
+  h2 { font: 600 17px/1.3 "Segoe UI", Arial, sans-serif; margin: 32px 0 8px; padding-top: 12px; border-top: 1px solid #c5cddb; }
+  p { margin: 0 0 8px; }
+  .meta, th { color: #566176; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { padding: 7px 12px 7px 0; text-align: left; vertical-align: top; border-bottom: 1px solid #e2e7f0; font-weight: normal; }
+  td.n, th.n { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; }
+  tr { break-inside: avoid; }
+  h2 { break-after: avoid; }
+  @page { margin: 18mm; }
+  @media print { body { margin: 0; max-width: none; padding: 0; } }
+</style>
+</head>
+<body>
+<h1>{{ sheet.title }}</h1>
+<p class="meta">{{ sheet.code }}, établie le {{ sheet.generated_on }}, phase {{ sheet.identity.phase_label }}</p>
+
+<h2>Responsables</h2>
+<table>
+  <tr><th>Sponsor</th><td>{{ sheet.identity.sponsor or "Non renseigné" }}</td></tr>
+  <tr><th>Responsable métier</th><td>{{ sheet.identity.business_owner or "Non renseigné" }}</td></tr>
+  <tr><th>Responsable technique</th><td>{{ sheet.identity.technical_owner or "Non renseigné" }}</td></tr>
+</table>
+
+<h2>Situation actuelle</h2>
+<p>{{ sheet.as_is.context or "Non renseignée" }}</p>
+{% if sheet.as_is.pain_points %}<p>Difficultés : {{ sheet.as_is.pain_points }}</p>{% endif %}
+{% if sheet.as_is.desired_outcome %}<p>Résultat attendu : {{ sheet.as_is.desired_outcome }}</p>{% endif %}
+
+<h2>Solution recommandée</h2>
+<p><strong>{{ sheet.recommendation.ai_type_label or "À qualifier" }}</strong>{% if sheet.recommendation.solution_pattern %} : {{ sheet.recommendation.solution_pattern }}{% endif %}</p>
+{% if sheet.recommendation.rationale %}<p>{{ sheet.recommendation.rationale }}</p>{% endif %}
+
+{% if sheet.kpis %}
+<h2>Indicateurs</h2>
+<table>
+  <tr><th>Indicateur</th><th class="n">Départ</th><th class="n">Cible</th></tr>
+  {% for k in sheet.kpis %}
+  <tr><td>{{ k.name }}</td><td class="n">{{ k.baseline_value | fr if k.baseline_value is not none else "" }} {{ k.unit or "" }}</td><td class="n">{{ k.target_value | fr if k.target_value is not none else "" }} {{ k.unit or "" }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+{% if sheet.business_case %}
+<h2>Business case sur {{ sheet.business_case.horizon_years }} ans</h2>
+<table>
+  <tr><th>Coût total</th><td class="n">{{ sheet.business_case.tco_eur | euros }}</td></tr>
+  <tr><th>Gains annuels</th><td class="n">{{ sheet.business_case.annual_benefit_eur | euros }}</td></tr>
+  <tr><th>Retour sur investissement</th><td class="n">{{ sheet.business_case.roi_percent | fr }} %</td></tr>
+  <tr><th>Délai de récupération</th><td class="n">{{ (sheet.business_case.payback_months | fr) ~ " mois" if sheet.business_case.payback_months is not none else "Non atteint" }}</td></tr>
+</table>
+{% endif %}
+
+{% if sheet.risks %}
+<h2>Risques</h2>
+<table>
+  <tr><th>Risque</th><th>Mesures prévues</th><th class="n">Score sur 25</th></tr>
+  {% for r in sheet.risks %}
+  <tr><td>{{ r.title }}</td><td>{{ r.mitigations | join(" ; ") }}</td><td class="n">{{ r.score }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+<h2>Priorité</h2>
+<p>Score {{ sheet.priority.priority_score | fr }} sur 100{% if sheet.priority.rank %}, rang {{ sheet.priority.rank }} sur {{ sheet.priority.portfolio_size }}, vague {{ sheet.priority.wave }}{% endif %}.</p>
+</body>
+</html>

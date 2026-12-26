@@ -6,8 +6,16 @@ priorisation → fiche projet → suivi du cycle de vie → ROI**.
 
 ```
 backend/    API FastAPI + SQLAlchemy 2 + Alembic (PostgreSQL)
-frontend/   React 18 + Vite + TypeScript + TanStack Query + Recharts
+frontend/   React 18 + Vite + TypeScript + TanStack Query
+docs/       architecture et contrôle d'accès
 ```
+
+| Document | Contenu |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Schémas : vue d'ensemble, couches, sécurité, circuit de décision, données, déploiement |
+| [docs/RBAC.md](docs/RBAC.md) | Rôles, permissions, périmètres et comptes de démonstration |
+| [backend/README.md](backend/README.md) | Installation, réglages et commandes de l'API |
+| [frontend/README.md](frontend/README.md) | Interface, charte et graphiques |
 
 ---
 
@@ -55,7 +63,7 @@ systèmes :
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env            # ajustez DATABASE_URL et SECRET_KEY
+cp .env.example .env            # ajustez DATABASE_URL si besoin
 
 alembic upgrade head            # crée le schéma
 python -m app.seed              # jeu de démonstration pharmaceutique
@@ -78,8 +86,8 @@ uvicorn app.main:app --reload --port 8000
 > .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 > ```
 
-L'API écoute sur `http://127.0.0.1:8000`. La documentation OpenAPI est servie sur
-`/docs` et le schéma sur `/api/v1/openapi.json`.
+L'API écoute sur `http://127.0.0.1:8000`. En développement, la documentation interactive est
+servie sur `/docs` et le schéma OpenAPI sur `/api/v1/openapi.json`.
 
 Pour reconstruire les données de démonstration à zéro :
 
@@ -101,7 +109,7 @@ vers le backend par le proxy de développement de Vite.
 
 ### 4. Connexion
 
-Treize comptes de démonstration, un par rôle fonctionnel, tous avec le mot de passe
+Treize comptes de démonstration couvrent les onze rôles, tous avec le mot de passe
 `medicacom2026` :
 
 | Compte | Rôle | Périmètre |
@@ -110,6 +118,7 @@ Treize comptes de démonstration, un par rôle fonctionnel, tous avec le mot de 
 | `admin.entreprise@medicacom.com` | Administrateur entreprise | Organisation |
 | `l.trabelsi@medicacom.com` | Responsable de département | Commercial |
 | `h.gharbi@medicacom.com` | Responsable de département | Production |
+| `c.lambert@medicacom.com` | Responsable de département | Affaires réglementaires |
 | `k.zouari@medicacom.com` | DSI / Architecte SI | Organisation |
 | `n.hamdi@medicacom.com` | Data Office / Data Engineer | Organisation |
 | `y.benali@medicacom.com` | AI Lead / Data Scientist | Organisation |
@@ -124,48 +133,60 @@ les données visibles et les actions proposées changent à chaque fois. Le dét
 de droits est dans [docs/RBAC.md](docs/RBAC.md).
 
 L'écran de connexion propose ces comptes dans un panneau dépliant, alimenté par l'API et
-**présent uniquement en développement**. Passer `ENVIRONMENT=production` le fait
-disparaître sans toucher au frontend.
+présent uniquement avec `ENVIRONMENT=development` et `DEMO_MODE=true`. Partout ailleurs il
+disparaît, sans rien changer au frontend.
 
 ---
 
 ## Docker
 
-Un `docker-compose.yml` monte PostgreSQL, le backend et le frontend :
+`docker-compose.yml` installe l'application pour la production : nginx sert l'interface et relaie
+l'API, le backend tourne sans privilège, PostgreSQL et l'API ne sont pas joignables de l'extérieur.
 
 ```bash
-docker compose up --build
+cp .env.example .env            # puis renseignez POSTGRES_PASSWORD et SECRET_KEY
+docker compose up --build -d
 ```
 
-Au premier démarrage, appliquez les migrations et le seed dans le conteneur backend :
+Les migrations s'appliquent à chaque démarrage. Il n'existe aucun compte par défaut : créez
+l'organisation et son administrateur, le mot de passe est demandé au clavier.
 
 ```bash
-docker compose exec backend alembic upgrade head
-docker compose exec backend python -m app.seed
+docker compose exec backend python -m app.bootstrap \
+  --organization "Pharma SA" --code PHARMA --email admin@pharma.example --name "Prénom Nom"
 ```
 
-Le frontend est alors disponible sur `http://localhost:5173`, l'API sur `http://localhost:8000`.
+L'application répond sur `http://localhost:8080`, depuis cette machine seulement. Pour l'ouvrir au
+réseau, placez devant elle un proxy HTTPS (Caddy, Traefik, nginx) et indiquez son adresse dans
+`REAL_IP_FROM` : sans HTTPS, le navigateur refuse le cookie de session hors de `localhost`.
+
+**Démonstration.** Avec les données et les comptes fictifs, dans une base séparée (renseignez aussi
+`DEMO_PASSWORD`) :
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.demo.yml up --build -d
+```
 
 ---
 
-## Les six écrans
+## Les écrans
 
-L'écran d'accueil dépend des droits : la Direction voit le portefeuille consolidé, un
-responsable voit son département, les autres profils sont dirigés vers leur écran de
-travail.
+L'écran d'accueil dépend des droits : la Direction voit le portefeuille consolidé, les profils
+métier voient le tableau de bord de leur périmètre, les autres arrivent sur leur écran de travail.
 
 | Écran | Chemin | Contenu |
 |---|---|---|
-| Tableau de bord Direction | `/` | 4 KPI, matrice Impact × Faisabilité, répartition par phase TOGAF, top priorités |
-| Tableau de bord Département | `/` | Agrégats bornés au périmètre : opportunités, projets, risques, KPI métier |
-| Diagnostic & Readiness | `/diagnostic` | Jauge de readiness, échelle 0→5, barres par dimension, alerte sur les dimensions bloquantes, preuves collectées |
-| Opportunités | `/opportunites` | Liste filtrable, alerte doublons, formulaire de recueil sur `/opportunites/nouvelle` |
-| Portefeuille IA | `/portefeuille` | Table filtrable par département, type de solution, phase, score et statut ; repriorisation |
-| Fiche projet | `/fiches/:id` | Contexte AS-IS, solution recommandée, KPI baseline/cible, business case, risques, score de priorité, décision comité, export |
-| Valeur & ROI | `/valeur` | TCO, gains, ROI, payback, gains par département, classement ROI, KPI avant/après |
-| Architecture & données | `/architecture` | Processus, applications, sources de données et leur qualité |
-| Administration | `/administration` | Organisation, sites, départements, utilisateurs, rôles et permissions |
-| Journal d'audit | `/audit` | Historique des modifications, ancienne valeur → nouvelle valeur |
+| Tableau de bord Direction | `/` | Chiffres clés, valeur dans le temps, matrice impact et faisabilité, phases, priorités, risques |
+| Tableau de bord Département | `/` | Les mêmes questions, bornées au périmètre de l'utilisateur |
+| Diagnostic | `/diagnostic` | Maturité par dimension, points bloquants, preuves, questionnaire, export CSV |
+| Opportunités | `/opportunites` | Liste filtrable, doublons probables, dépôt étape par étape |
+| Portefeuille | `/portefeuille` | Classement, filtres par département, solution, phase et statut, pondérations |
+| Fiches projet | `/fiches` | Contexte, solution, business case, risques, versions, décision du comité, page imprimable |
+| Projets | `/projets` | Phases et gates, calendrier, jalons, tâches, risques, incidents |
+| Valeur et ROI | `/valeur` | Coûts, gains, ROI, retour sur investissement, indicateurs avant et après |
+| Architecture et données | `/architecture` | Processus, applications, sources de données et leur qualité |
+| Administration | `/administration` | Organisation, sites, départements, utilisateurs, rôles |
+| Journal d'audit | `/audit` | Qui a changé quoi, quand, avec l'ancienne et la nouvelle valeur |
 
 ---
 
@@ -228,8 +249,8 @@ le **périmètre** dit sur quoi, le **rôle** n'est qu'un paquet nommé de permi
 Onze rôles fonctionnels, quarante et une permissions granulaires, cinq niveaux de
 périmètre. Aucune décision d'autorisation ne s'appuie sur un nom de rôle.
 
-L'écriture ne déborde jamais du périmètre, les listes sont filtrées, et un objet hors
-périmètre répond 404 plutôt que 403 pour ne pas confirmer son existence.
+Les listes sont filtrées, consulter un objet hors périmètre répond 404 comme s'il n'existait
+pas, et le modifier est refusé.
 
 Masquer un bouton côté React relève du confort d'usage : chaque endpoint porte sa propre
 vérification et répond 403 à un appel direct non autorisé. Le détail complet, matrice
@@ -237,55 +258,72 @@ comprise, est dans [docs/RBAC.md](docs/RBAC.md).
 
 ## Multi-tenant et audit
 
-Chaque table métier porte `organization_id`. Le jeton JWT transporte l'identifiant du
-tenant, et toutes les requêtes le reprennent comme filtre : aucune lecture ni écriture
-ne peut sortir de l'organisation de l'utilisateur connecté. Manipuler un identifiant
-dans l'URL ne contourne rien.
+Chaque table métier porte `organization_id`. L'organisation est lue sur le compte connecté,
+jamais dans la requête, et les dépôts l'appliquent à toutes les lectures et écritures. Changer
+un identifiant dans l'URL ne mène nulle part.
 
-Toute modification significative alimente `audit_log` (auteur, horodatage, entité,
-ancienne valeur → nouvelle valeur, adresse IP). Ce journal est en insertion seule :
-l'API n'expose ni mise à jour ni suppression sur cette table.
+Toute modification significative alimente `audit_log` : auteur, date, objet, ancienne et nouvelle
+valeur, adresse IP. L'API n'offre aucun moyen de modifier ou de supprimer une ligne de ce journal.
 
-## Tests
+## Tests et contrôles
 
 ```bash
-cd backend && python -m pytest
+cd backend
+pip install -r requirements-dev.txt
+python -m pytest                # crée et peuple sa propre base, medicacom_test par défaut
+python -m ruff check .
+
+cd ../frontend
+npm run lint && npm run build   # build vérifie aussi les types
+npx playwright install chromium # une seule fois
+npm run e2e                     # connexion, comité et droits, dans un vrai navigateur
 ```
 
-Cent douze tests couvrent l'authentification, les permissions par rôle, le périmètre
-départemental, l'isolation multi-tenant, le cycle de vie des opportunités, l'instruction
-du diagnostic et trois propriétés structurelles de l'API.
+Les tests n'utilisent jamais la base de développement. `TEST_DATABASE_URL` désigne une autre base
+si celle par défaut ne convient pas ; son contenu est effacé à chaque exécution. Les parcours de
+bout en bout démarrent seuls l'interface et l'API, sur une troisième base (`medicacom_e2e_test`).
+
+GitHub Actions rejoue ces contrôles sur chaque pull request et à chaque arrivée sur `main`, vérifie
+les failles connues des dépendances, puis construit les images Docker et essaie une installation
+neuve ([ci.yml](.github/workflows/ci.yml)).
 
 ---
 
-## Structure du backend
+## Structure du code
 
 ```
 backend/app/
-  main.py                 montage des routers, CORS, OpenAPI
-  core/                   config (.env), sécurité (JWT, bcrypt), moteur SQLAlchemy
-  models/                 organization, rbac, diagnostic, architecture,
-                          opportunity, project, value, governance
-  schemas/                schémas Pydantic v2 par domaine
-  api/deps.py             session, utilisateur courant, RBAC, isolation tenant
-  api/routers/            auth, organization, diagnostic, opportunities,
-                          crossings, projects, sheets, value, dashboards, admin
-  services/               readiness, recommendation, scoring, crossing,
-                          value, questionnaire, audit
-  seed.py                 jeu de démonstration
+  api/routers/    HTTP : une route, sa permission, un appel de service
+  api/deps.py     session, permissions, périmètre
+  services/       cas d'usage, journal, notifications
+  domain/         règles de calcul et circuit de décision, sans base de données
+  repositories/   requêtes, toujours bornées au périmètre
+  models/         tables SQLAlchemy
+  schemas/        formats d'entrée et de sortie
+  core/           configuration, sécurité, catalogue des permissions
+  seed.py         jeu de démonstration
+  bootstrap.py    première organisation et son administrateur
+
+frontend/src/
+  app/            routage, menu, cadre des pages
+  features/       un dossier par domaine
+  components/     éléments partagés et graphiques
+  api/            client HTTP et types générés
 ```
+
+Les raisons de ce découpage et les schémas sont dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ### Modules couverts
 
 | Module | Router | Objet |
 |---|---|---|
-| M1 | `auth`, `organization` | Authentification JWT, RBAC granulaire, périmètres, sites, départements, utilisateurs, rôles |
+| M1 | `auth`, `organization` | Sessions, permissions, périmètres, sites, départements, utilisateurs, rôles |
 | M2 / M5 | `diagnostic` | Campagnes AS-IS, réponses pondérées, readiness et dimensions bloquantes |
 | M3 | `opportunities` | Questionnaire commun et volet départemental, recueil des besoins |
 | M4 | `opportunities` | Moteur de qualification explicable |
 | M6 | `crossings` | Processus, applications, sources de données, KPI, dépendances, doublons |
 | M7 | `opportunities` | Score de priorité, rangs et vagues, poids paramétrables |
-| M8 | `sheets` | Génération de la fiche, versions, validation comité, export |
+| M8 | `sheets` | Fiche, versions, soumission, décision du comité, page imprimable |
 | M9 | `projects` | Phases, jalons, tâches, risques, mitigations, incidents, gates |
 | M10 | `value` | Coûts, bénéfices, mesures, business case, ROI portefeuille |
 | M11 | `dashboards` | Endpoints d'agrégation des écrans |
@@ -317,16 +355,9 @@ risques et projets. Les chiffres consolidés qui en ressortent :
 curl http://127.0.0.1:8000/health
 
 # jeton
-curl -X POST http://127.0.0.1:8000/api/v1/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"marwen.b@medicacom.com","password":"medicacom2026"}'
+curl -X POST http://127.0.0.1:8000/api/v1/auth/token \
+  -d "username=marwen.b@medicacom.com&password=medicacom2026"
 
 # tableau de bord (remplacez $TOKEN)
 curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8000/api/v1/dashboards/direction
-```
-
-Vérification des types côté frontend :
-
-```bash
-cd frontend && npm run typecheck && npm run build
 ```

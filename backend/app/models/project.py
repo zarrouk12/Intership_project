@@ -2,17 +2,32 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Any, List
+from typing import Any
 
-from sqlalchemy import JSON, Boolean, Date, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Date,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
-from app.models.base import Phase, TimestampMixin
+from app.models.base import Phase, ProjectStatus, TimestampMixin, one_of
 
 
 class Project(Base, TimestampMixin):
     __tablename__ = "project"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "code", name="uq_project_org_code"),
+        one_of("phase", Phase.ALL, "ck_project_phase"),
+        one_of("status", ProjectStatus.ALL, "ck_project_status"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     organization_id: Mapped[int] = mapped_column(
@@ -38,11 +53,11 @@ class Project(Base, TimestampMixin):
     progress: Mapped[float] = mapped_column(Float, default=0.0)
     summary: Mapped[str | None] = mapped_column(Text)
 
-    opportunity: Mapped["Opportunity | None"] = relationship(back_populates="project")
-    stages: Mapped[List["Stage"]] = relationship(
-        back_populates="project", cascade="all, delete-orphan", lazy="selectin"
+    opportunity: Mapped[Opportunity | None] = relationship(back_populates="project")  # noqa: F821
+    stages: Mapped[list[Stage]] = relationship(
+        back_populates="project", cascade="all, delete-orphan", lazy="selectin", order_by="Stage.sequence"
     )
-    risks: Mapped[List["Risk"]] = relationship(
+    risks: Mapped[list[Risk]] = relationship(
         back_populates="project", cascade="all, delete-orphan", lazy="selectin"
     )
 
@@ -69,7 +84,7 @@ class Stage(Base, TimestampMixin):
     end_date: Mapped[date | None] = mapped_column(Date)
 
     project: Mapped[Project] = relationship(back_populates="stages")
-    milestones: Mapped[List["Milestone"]] = relationship(
+    milestones: Mapped[list[Milestone]] = relationship(
         back_populates="stage", cascade="all, delete-orphan"
     )
 
@@ -134,7 +149,7 @@ class Risk(Base, TimestampMixin):
     description: Mapped[str | None] = mapped_column(Text)
 
     project: Mapped[Project | None] = relationship(back_populates="risks")
-    mitigations: Mapped[List["Mitigation"]] = relationship(
+    mitigations: Mapped[list[Mitigation]] = relationship(
         back_populates="risk", cascade="all, delete-orphan", lazy="selectin"
     )
 

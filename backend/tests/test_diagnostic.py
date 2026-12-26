@@ -7,8 +7,13 @@ l'action « Poursuivre le diagnostic ».
 from __future__ import annotations
 
 import pytest
+from sqlalchemy import delete, select
 
-from tests.conftest import API
+from app import bootstrap, seed
+from app.domain.readiness import STANDARD_DIMENSIONS
+from app.models.organization import Organization, Site
+from app.models.rbac import Role, User
+from tests.conftest import API, PASSWORD, _login
 
 
 @pytest.fixture
@@ -191,3 +196,91 @@ def test_la_campagne_d_un_autre_tenant_est_introuvable(client, other_token, camp
         headers={"Authorization": f"Bearer {other_token}"},
     )
     assert response.status_code == 404
+
+
+# ======================================================================================
+# Entreprise neuve
+# ======================================================================================
+
+@pytest.fixture
+def new_company(client, db):
+    """Entreprise créée par `python -m app.bootstrap` : un administrateur, aucune donnée."""
+    email = "admin@pharma-neuve.com"
+    bootstrap.install("Pharma Neuve", "PHARMANEUVE", email, "Première Administratrice", PASSWORD)
+    org = db.scalar(select(Organization).where(Organization.code == "PHARMANEUVE"))
+    user = db.scalar(select(User).where(User.email == email))
+
+    def _headers(*role_codes: str) -> dict[str, str]:
+        user.roles = list(
+            db.scalars(select(Role).where(Role.organization_id == org.id, Role.code.in_(role_codes)))
+        )
+        db.commit()
+        return {"Authorization": f"Bearer {_login(client, email)}"}
+
+    yield org, _headers
+
+    db.rollback()
+    user.roles = []
+    db.flush()
+    db.execute(delete(Organization).where(Organization.id == org.id))
+    db.commit()
+
+
+def test_une_entreprise_neuve_ouvre_et_remplit_sa_premiere_campagne(client, db, new_company):
+    org, headers_for = new_company
+    site = Site(organization_id=org.id, name="Siège", code="SIE")
+    db.add(site)
+    db.commit()
+    headers = headers_for("direction", "contributeur_metier")
+
+    def maturite():
+        return client.get(f"{API}/dashboards/direction", headers=headers).json()["readiness_global"]
+
+    assert client.get(f"{API}/diagnostic/assessments", headers=headers).json() == []
+    assert maturite() is None
+
+    created = client.post(
+        f"{API}/diagnostic/assessments",
+        json={"name": "Diagnostic 2027", "site_id": site.id},
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    campaign = created.json()
+    assert campaign["site_id"] == site.id
+    assert len(campaign["responses"]) == len(STANDARD_DIMENSIONS)
+
+    # Rien n'est encore évalué : ni score, ni zéro trompeur sur le tableau de bord.
+    readiness = client.get(f"{API}/diagnostic/readiness", headers=headers).json()
+    assert (readiness["answered_count"], readiness["total_count"]) == (0, len(STANDARD_DIMENSIONS))
+    assert maturite() is None
+
+    answer = client.patch(
+        f"{API}/diagnostic/responses/{campaign['responses'][0]['id']}",
+        json={"score": 4, "confidence": 1.0},
+        headers=headers,
+    )
+    assert answer.status_code == 200, answer.text
+    assert maturite() == 80
+
+
+def test_l_administrateur_seul_n_ouvre_pas_de_campagne(client, new_company):
+    _, headers_for = new_company
+    response = client.post(
+        f"{API}/diagnostic/assessments",
+        json={"name": "Diagnostic 2027"},
+        headers=headers_for("admin_entreprise"),
+    )
+    assert response.status_code == 403
+    assert "diagnostic.answer" in response.json()["detail"]
+
+
+def test_un_nom_de_campagne_trop_long_est_refuse(client, auth):
+    response = client.post(
+        f"{API}/diagnostic/assessments", json={"name": "x" * 201}, headers=auth("dsi")
+    )
+    assert response.status_code == 422
+
+
+def test_la_demonstration_suit_le_questionnaire_standard():
+    demo = {(axis, code, label, critical) for axis, code, label, _, _, _, critical, _ in seed.ASSESSMENT_RESPONSES}
+    assert demo == set(STANDARD_DIMENSIONS)

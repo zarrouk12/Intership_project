@@ -1,0 +1,181 @@
+/* Grilles de panneaux. */
+.split {
+  display: grid;
+  gap: var(--gap);
+  margin-top: var(--gap);
+}
+
+.split > * {
+  min-width: 0;
+}
+
+/* Deux graphiques côte à côte si la place le permet. */
+.chart-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
+  gap: var(--gap);
+}
+
+.section + .chart-pair {
+  margin-top: var(--gap);
+}
+
+.chart-pair > .section {
+  margin-top: 0;
+}
+
+.content > .split:first-child {
+  margin-top: 0;
+}
+
+@media (min-width: 1100px) {
+  .split {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  }
+
+  .split-even {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------------------------------------------------------------- matrice */
+.matrix {
+  margin-top: 10px;
+}
+
+.matrix-axis-y,
+.matrix-axis-x {
+  color: var(--muted);
+  font-size: var(--text-12);
+}
+
+.matrix-axis-y {
+  margin-bottom: 6px;
+}
+
+.matrix-axis-x {
+  margin-top: 6px;
+  text-align: right;
+}
+
+.matrix-plot {
+  position: relative;
+  border: 1px solid var(--border-strong);
+  border-width: 0 0 1px 1px;
+}
+
+.matrix-plot svg {
+  position: absolute;
+  inset: 0;
+}
+
+.matrix-target {
+  fill: var(--accent-soft);
+  opacity: 0.55;
+}
+
+.matrix-rule {
+  stroke: var(--border-strong);
+  fill: none;
+}
+
+.matrix-leader path {
+  stroke: var(--accent);
+  opacity: 0.6;
+}
+
+.matrix-leader circle {
+  fill: var(--accent);
+}
+
+.matrix-zone {
+  position: absolute;
+  color: var(--muted);
+  font-size: var(--text-12);
+}
+
+.matrix-point {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--step-1);
+  color: var(--text);
+  font-size: var(--text-12);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transform: translate(-50%, -50%);
+}
+
+.matrix-point.target {
+  background: var(--series-1);
+  color: #fff;
+}
+
+.matrix-point:hover,
+.matrix-point.active {
+  z-index: 2;
+  background: var(--ink);
+  color: #fff;
+}
+
+.matrix-tip {
+  position: absolute;
+  z-index: 3;
+  width: 240px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: 0 6px 18px rgb(14 22 51 / 0.12);
+  font-size: var(--text-12);
+  pointer-events: none;
+}
+
+.matrix-tip strong {
+  display: block;
+  font-size: var(--text-14);
+}
+
+/* -------------------------------------------------------------- classement */
+.ranking {
+  border-top: 1px solid var(--border);
+}
+
+.ranking li {
+  border-bottom: 1px solid var(--border);
+}
+
+.ranking a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px;
+}
+
+.ranking a.active {
+  background: var(--accent-soft);
+}
+
+.ranking-rank {
+  flex: none;
+  width: 22px;
+  color: var(--accent-dark);
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ranking .record-main > span > span {
+  display: inline;
+}
+
+.ranking-score {
+  flex: none;
+  min-width: 28px;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+

@@ -1,0 +1,4 @@
+# Fichiers lus par Linux dans les conteneurs et la CI : fins de ligne Unix, même sous Windows.
+*.sh text eol=lf
+Dockerfile text eol=lf
+frontend/nginx/* text eol=lf

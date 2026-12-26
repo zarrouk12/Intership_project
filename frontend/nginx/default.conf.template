@@ -1,0 +1,45 @@
+# Seule porte d'entrée : l'interface, et l'API sous /api sur la même origine.
+# Seule la variable REAL_IP_FROM est remplacée au démarrage du conteneur.
+
+server {
+    listen 8080;
+    server_name _;
+    server_tokens off;
+    root /usr/share/nginx/html;
+
+    # Derrière un proxy HTTPS déclaré, l'adresse du client est celle qu'il transmet.
+    set_real_ip_from ${REAL_IP_FROM};
+    real_ip_header X-Forwarded-For;
+
+    client_max_body_size 1m;
+
+    gzip on;
+    gzip_types text/css application/javascript image/svg+xml;
+
+    location /api/ {
+        # Résolu à chaque appel par le DNS de Docker : le backend peut être recréé sans relancer nginx.
+        resolver 127.0.0.11 valid=10s;
+        set $backend http://backend:8000;
+        proxy_pass $backend;
+
+        proxy_set_header Host $http_host;
+        # Remplacé, jamais complété : un client ne peut pas déguiser son adresse
+        # pour échapper à la limite de tentatives de connexion.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_read_timeout 60s;
+    }
+
+    # Le nom de ces fichiers change avec leur contenu : le navigateur peut les garder.
+    location /assets/ {
+        include /etc/nginx/security-headers.conf;
+        expires 1y;
+        try_files $uri =404;
+    }
+
+    # Toute autre adresse est un écran de l'interface, toujours relu pour suivre les mises à jour.
+    location / {
+        include /etc/nginx/security-headers.conf;
+        expires -1;
+        try_files $uri /index.html;
+    }
+}

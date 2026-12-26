@@ -1,7 +1,8 @@
-# M1 — Modèle RBAC, périmètres et comptes de démonstration
+# Contrôle d'accès : rôles, permissions et périmètres
 
 Ce document décrit le contrôle d'accès de la plateforme : les trois notions du modèle,
-la matrice rôle × permission, les comptes de test et les commandes utiles.
+la matrice rôle × permission, les comptes de démonstration et les tests. Le reste de la
+construction est décrit dans [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ---
 
@@ -15,11 +16,20 @@ Le système repose sur trois notions distinctes, volontairement séparées :
 | **Périmètre** | Sur quoi — plateforme, organisation, site, département, contributions | `role.scope_level`, `user_department`, `user_site` |
 | **Rôle** | Un paquet nommé de permissions, assorti d'un périmètre par défaut | `role`, `role_permission`, `user_role` |
 
-```
-User ──< user_role >── Role ──< role_permission >── Permission
-  │
-  ├──< user_department >── Department
-  └──< user_site       >── Site
+```mermaid
+flowchart LR
+    u["Utilisateur"]
+    r["Rôle<br/>et son niveau de périmètre"]
+    p["Permission"]
+    d["Départements et sites<br/>de rattachement"]
+    q{"Action permise,<br/>sur cet objet ?"}
+
+    u -->|"porte un ou plusieurs"| r
+    r -->|"regroupe"| p
+    u -->|"est rattaché à"| d
+    p -->|"ce qui est autorisé"| q
+    r -->|"jusqu'où"| q
+    d -->|"où"| q
 ```
 
 Un utilisateur peut porter **plusieurs rôles**. Ses permissions sont l'union de celles de
@@ -39,8 +49,8 @@ if user.role == "admin":        # jamais
 Les endpoints déclarent la permission qu'ils exigent :
 
 ```python
-@router.post("/users", ...)
-def create_user(..., current_user: User = Depends(require_permission("user.create"))):
+@router.post("/users", dependencies=allow("user.create"), ...)
+def create_user(payload: UserCreate, ctx: Ctx) -> User:
 ```
 
 ---
@@ -49,25 +59,35 @@ def create_user(..., current_user: User = Depends(require_permission("user.creat
 
 | Niveau | Portée | Rôles concernés |
 |---|---|---|
-| `platform` | Toutes les organisations clientes | Administrateur Medicacom |
+| `platform` | Toute son organisation, et les actions réservées à Medicacom | Administrateur Medicacom |
 | `organization` | Une organisation entière | Admin entreprise, Direction, DSI, Data Office, AI Lead, Finance, PMO, Auditeur |
 | `site` | Les sites de rattachement | Disponible pour les rôles personnalisés |
 | `department` | Les départements de rattachement | Responsable de département |
-| `own` | Les objets dont l'utilisateur est contributeur | Contributeur métier |
+| `own` | Les départements de rattachement, comme `department` (voir ci-dessous) | Contributeur métier |
 
-### Lecture et écriture ne suivent pas la même règle
+**Le niveau `own` n'est pas encore plus étroit que `department`.** Les objets n'enregistrent pas
+leurs contributeurs : un contributeur voit donc tous les dossiers de ses départements. Ce qui le
+distingue d'un responsable, ce sont ses permissions.
 
-- **Écriture** : elle ne déborde jamais du périmètre. Un responsable Commercial reçoit
-  403 s'il tente de créer ou modifier une opportunité de Production.
-- **Lecture des listes** : elle est filtrée par le périmètre. Le même responsable voit
-  3 opportunités là où la Direction en voit 19.
-- **Lecture d'un objet hors périmètre** : elle répond **404**, pas 403. Un 403
-  confirmerait l'existence de l'objet à quelqu'un qui n'a pas à la connaître.
-- **Vues transverses** : les dépendances interservices et le graphe de croisement
-  restent ouverts à qui détient la permission correspondante. Le périmètre borne ce que
-  l'on modifie, il n'empêche pas la collaboration.
+### Lecture et écriture ne répondent pas pareil
 
-Ces règles vivent dans `AccessScope` ([`app/api/deps.py`](../backend/app/api/deps.py)).
+| Situation | Réponse |
+|---|---|
+| Liste | Filtrée : dans la démonstration, la Direction voit 18 opportunités, le responsable Commercial 2 |
+| Consulter un objet d'un autre département | **404**, comme s'il n'existait pas |
+| Modifier un objet d'un autre département | **403**, avec la raison |
+| Consulter ou modifier un objet d'une autre organisation | **404** |
+| Action sans la permission | **403** |
+
+**Exception voulue : les dépendances.** Le graphe et la détection de doublons couvrent toute
+l'organisation, sinon deux départements referaient le même projet sans le savoir. Le score des
+dossiers hors périmètre y est masqué.
+
+**Les chiffres financiers suivent `finance.read`.** Sans elle, coûts, gains et ROI sont retirés
+des fiches projet, versions enregistrées et page imprimable comprises.
+
+Le périmètre est calculé dans [`app/api/deps.py`](../backend/app/api/deps.py) et imposé à toutes
+les requêtes par [`app/repositories/base.py`](../backend/app/repositories/base.py).
 
 ---
 
@@ -98,18 +118,77 @@ Légende : **É** écriture, **L** lecture seule, **—** aucun accès.
 | Organisation, sites, départements | É | É | L | L | L | L | L | L | L | L | L |
 | Utilisateurs et rôles | É | É | L | — | — | — | — | — | — | — | L |
 | Diagnostic | É | L | L | É | É | É | É | L | L | L | L |
-| Opportunités | É | L | L + validation | É | Création | Modification | L | Modification | L | L | L |
-| Recommandation IA | É | L | L | L | L | L | L | **Amendement** | L | L | L |
+| Opportunités | É | L | L | É | Création | Modification | L | Modification | L | L | L |
+| Recommandation IA | É | L | L | L | L | L | L | **L + recalcul** | L | L | L |
 | Architecture applicative | É | L | L | L | L | **É** | L | L | L | L | L |
 | Sources de données | É | L | L | L | L | L | **É** | L | L | L | L |
 | Portefeuille | É | L | L + priorisation | L | — | L | L | L | L | L | L |
 | Fiche projet | É | L | L + décision | É | L | L | L | É | L | É | L |
 | Projets | É | L | L + gates | L | L | L + gates | L | L + gates | L | **É** | L |
-| Valeur et P&L | É | L | L + validation | L | — | — | — | — | **É** | L | L |
+| Valeur et ROI | É | L | L | L | — | — | — | — | **É** | L | L |
 | Journal d'audit | L | L | L | — | — | — | — | — | — | — | L |
 
-La matrice exhaustive, permission par permission, est produite par
-`app.core.rbac.role_matrix()` et vérifiée par les tests.
+<details>
+<summary>Matrice complète, permission par permission</summary>
+
+| Permission | Adm. Medicacom | Adm. entreprise | Direction | Resp. dépt | Contributeur | DSI | Data Office | AI Lead | Finance | PMO | Auditeur |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| `organization.read` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| `organization.manage` | ● | ● |  |  |  |  |  |  |  |  |  |
+| `site.read` | ● | ● | ● | ● |  | ● | ● | ● | ● | ● | ● |
+| `site.manage` | ● | ● |  |  |  |  |  |  |  |  |  |
+| `department.read` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| `department.manage` | ● | ● |  |  |  |  |  |  |  |  |  |
+| `user.read` | ● | ● | ● |  |  |  |  |  |  |  | ● |
+| `user.create` | ● | ● |  |  |  |  |  |  |  |  |  |
+| `user.update` | ● | ● |  |  |  |  |  |  |  |  |  |
+| `user.disable` | ● | ● |  |  |  |  |  |  |  |  |  |
+| `role.read` | ● | ● | ● |  |  |  |  |  |  |  | ● |
+| `role.manage` | ● | ● |  |  |  |  |  |  |  |  |  |
+| `admin.access` | ● | ● |  |  |  |  |  |  |  |  |  |
+| `platform.admin` | ● |  |  |  |  |  |  |  |  |  |  |
+| `diagnostic.read` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| `diagnostic.answer` | ● |  |  | ● | ● | ● | ● |  |  |  |  |
+| `diagnostic.validate` | ● |  |  | ● |  |  |  |  |  |  |  |
+| `opportunity.read` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| `opportunity.create` | ● |  |  | ● | ● |  |  |  |  |  |  |
+| `opportunity.update` | ● |  |  | ● |  | ● |  | ● |  |  |  |
+| `opportunity.validate` | ● |  | ● |  |  |  |  |  |  |  |  |
+| `recommendation.read` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| `recommendation.override` | ● |  |  |  |  |  |  | ● |  |  |  |
+| `architecture.read` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| `architecture.manage` | ● |  |  |  |  | ● |  |  |  |  |  |
+| `data.read` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| `data.manage` | ● |  |  |  |  |  | ● |  |  |  |  |
+| `portfolio.read` | ● | ● | ● | ● |  | ● | ● | ● | ● | ● | ● |
+| `portfolio.prioritize` | ● |  | ● |  |  |  |  |  |  |  |  |
+| `sheet.read` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| `sheet.write` | ● |  |  | ● |  |  |  | ● |  | ● |  |
+| `sheet.approve` | ● |  | ● |  |  |  |  |  |  |  |  |
+| `project.read` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| `project.manage` | ● |  |  |  |  |  |  |  |  | ● |  |
+| `project.validate_gate` | ● |  | ● |  |  | ● |  | ● |  |  |  |
+| `finance.read` | ● | ● | ● | ● |  |  |  |  | ● | ● | ● |
+| `finance.manage` | ● |  |  |  |  |  |  |  | ● |  |  |
+| `finance.validate` | ● |  | ● |  |  |  |  |  | ● |  |  |
+| `dashboard.direction` | ● |  | ● |  |  |  |  |  |  |  |  |
+| `dashboard.department` | ● |  | ● | ● |  | ● | ● | ● | ● | ● | ● |
+| `audit.read` | ● | ● | ● |  |  |  |  |  |  |  | ● |
+
+</details>
+
+Cette matrice vient de `app.core.rbac.role_matrix()`, qui fait foi.
+
+### Permissions sans effet propre
+
+Cinq permissions existent dans le catalogue sans commander d'action dans l'API :
+
+| Permission | Aujourd'hui |
+|---|---|
+| `admin.access`, `platform.admin` | Ne servent qu'à l'interface |
+| `diagnostic.validate`, `opportunity.validate`, `finance.validate` | Aucune étape de validation séparée n'existe encore |
+
+Les accorder ou les retirer ne change donc rien à ce que l'API autorise.
 
 ### Séparations volontaires
 
@@ -119,24 +198,26 @@ métier plutôt qu'à une commodité technique :
 - **Finance ne touche ni la recommandation IA ni l'architecture.** Elle instruit la
   valeur, pas le choix technique. Un appel à `POST /opportunities/{id}/qualify` par un
   compte Finance répond 403.
-- **L'AI Lead n'administre pas les comptes.** Il peut amender une recommandation avec
-  justification, pas gérer les utilisateurs.
+- **L'AI Lead n'administre pas les comptes.** Il peut relancer le calcul d'une recommandation,
+  pas gérer les utilisateurs.
 - **La Direction n'administre pas les utilisateurs.** Elle arbitre et décide.
 - **L'auditeur ne peut rien écrire.** Aucune création, modification, suppression ni
   validation, quel que soit le module.
 - **L'administrateur d'entreprise ne peut pas s'échapper de son tenant.** Il ne peut ni
   s'attribuer le rôle `admin_medicacom`, ni placer `platform.admin` dans un rôle qu'il
-  crée, ni modifier un rôle système.
+  crée, ni modifier un rôle système, ni toucher au compte d'un administrateur Medicacom.
+- **Personne n'augmente ses propres droits.** On ne modifie ni ses rôles, ni ses rattachements,
+  ni un rôle que l'on porte. Seul l'administrateur Medicacom échappe à cette règle.
+- **L'administrateur Medicacom reste dans son organisation.** Il a toutes les permissions, mais
+  aucun écran ni aucune route ne donne accès aux données d'un autre client.
 
 ---
 
 ## 4. Isolation multi-tenant
 
-Chaque table métier porte `organization_id`. Le jeton JWT transporte l'identifiant du
-tenant, et `get_tenant_id` le lit **depuis le jeton, jamais depuis la requête**.
-
-`get_or_404` vérifie l'appartenance de chaque entité avant de la renvoyer. Concrètement,
-connaître l'identifiant d'une ressource d'une autre organisation ne sert à rien :
+Chaque table métier porte `organization_id`. L'organisation est celle du compte connecté : elle ne
+figure ni dans le jeton ni dans la requête. Les dépôts l'ajoutent à chaque lecture, donc connaître
+l'identifiant d'une ressource d'une autre organisation ne sert à rien :
 
 ```
 GET    /api/v1/opportunities/{id_d_un_autre_tenant}   → 404
@@ -146,7 +227,7 @@ POST   /api/v1/org/users  avec un department_id étranger → 404
 POST   /api/v1/org/users  avec un role_code étranger     → 422
 ```
 
-Neuf tests couvrent ces cas dans
+Ces cas sont couverts par
 [`tests/test_tenant_isolation.py`](../backend/tests/test_tenant_isolation.py).
 
 ---
@@ -172,7 +253,8 @@ Mot de passe commun : `medicacom2026`.
 | `audit@medicacom.com` | Auditeur / Lecture seule | Organisation | Tableau de bord Département |
 
 Ces comptes n'existent que pour le développement et la démonstration. Le mot de passe est
-défini dans le seed, jamais dans le code applicatif.
+lu dans `DEMO_PASSWORD`. L'écran de connexion ne les propose qu'avec `ENVIRONMENT=development` et
+`DEMO_MODE=true`.
 
 ---
 
@@ -181,19 +263,24 @@ défini dans le seed, jamais dans le code applicatif.
 La navigation est construite à partir des permissions renvoyées par `/auth/me` : une
 entrée de menu n'apparaît que si son écran est réellement accessible.
 
-| Rôle | Entrées de menu |
-|---|---|
-| Direction | Tableau de bord, Diagnostic, Opportunités, Portefeuille, Fiches projet, Valeur & ROI, Administration, Audit |
-| Admin entreprise | Diagnostic, Opportunités, Portefeuille, Fiches projet, Valeur & ROI, Administration, Audit |
-| Responsable dépt | Tableau de bord, Diagnostic, Opportunités, Portefeuille, Fiches projet, Valeur & ROI |
-| DSI / Data Office | Tableau de bord, Diagnostic, Opportunités, **Architecture & données**, Portefeuille, Fiches projet |
-| Finance / PMO | Tableau de bord, Diagnostic, Opportunités, Portefeuille, Fiches projet, Valeur & ROI |
-| Auditeur | Comme la Direction, mais aucun bouton d'action |
-| Contributeur | Diagnostic, Opportunités, Fiches projet |
+| Écran | Adm. Medicacom | Adm. entreprise | Direction | Resp. dépt | Contributeur | DSI | Data Office | AI Lead | Finance | PMO | Auditeur |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| Tableau de bord | ● |  | ● | ● |  | ● | ● | ● | ● | ● | ● |
+| Portefeuille | ● | ● | ● | ● |  | ● | ● | ● | ● | ● | ● |
+| Valeur et ROI | ● | ● | ● | ● |  |  |  |  | ● | ● | ● |
+| Diagnostic | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| Opportunités | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| Fiches projet | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| Projets | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| Architecture et données | ● |  |  |  |  | ● | ● |  |  |  |  |
+| Administration | ● | ● | ● |  |  |  |  |  |  |  | ● |
+| Journal d'audit | ● | ● | ● |  |  |  |  |  |  |  | ● |
+
+L'auditeur voit ces écrans sans aucun bouton d'action.
 
 Les actions suivent la même règle. Par exemple, « Nouvelle opportunité » n'apparaît que
-pour qui détient `opportunity.create`, « Recalculer la priorisation » que pour
-`portfolio.prioritize`, et le bloc « Décision comité » de la fiche projet que pour
+pour qui détient `opportunity.create`, le recalcul du classement que pour
+`portfolio.prioritize`, et la décision du comité que pour
 `sheet.approve`.
 
 **Masquer un bouton n'est pas une protection.** C'est un confort d'usage. Un appel direct
@@ -208,7 +295,7 @@ mise à jour ni suppression sur cette table.
 
 Sont tracés : création et modification d'utilisateur, ajout ou retrait de rôle,
 changement de département ou de site, activation et désactivation, création et
-modification de rôle, connexion, changement de mot de passe, et toutes les modifications
+modification de rôle, connexion réussie ou refusée, changement de mot de passe, et toutes les modifications
 métier des modules M2 à M12.
 
 Chaque entrée conserve l'auteur, l'horodatage, l'organisation, l'entité visée, l'adresse
@@ -221,7 +308,11 @@ L'écran `/audit` restitue ce journal avec un rendu lisible du delta.
 
 ## 8. Instruction du diagnostic
 
-L'action « Poursuivre le diagnostic » ouvre le questionnaire de la campagne. Chaque
+Sans campagne, la page Diagnostic propose d'en ouvrir une aux rôles portant
+`diagnostic.answer` ; les autres y lisent qui peut le faire. La campagne reçoit d'office
+le questionnaire standard, dont aucune dimension n'est encore évaluée.
+
+L'action « Compléter le diagnostic » ouvre le questionnaire de la campagne. Chaque
 dimension y porte sa note de 0 à 5, son poids, sa confiance et sa preuve. Seules les
 lignes réellement modifiées partent au backend, via `PATCH /diagnostic/responses/{id}`.
 
@@ -243,7 +334,7 @@ le bouton devient « Voir le questionnaire », les champs sont désactivés et l
 d'enregistrement disparaît. La Direction et l'administrateur d'entreprise sont dans ce
 cas : ils consultent le diagnostic, ils ne le remplissent pas.
 
-Le bouton « Exporter » produit un CSV séparé par points-virgules, avec BOM UTF-8, qui
+Le bouton « Exporter en CSV » produit un CSV séparé par points-virgules, avec BOM UTF-8, qui
 s'ouvre directement dans Excel en locale française. Il contient une ligne par dimension
 avec son état, suivie d'un bloc de synthèse.
 
@@ -259,7 +350,7 @@ avec son état, suivie d'un bloc de synthèse.
 | Consulter | `GET /opportunities/{id}` | `opportunity.read` | Fiche projet |
 | Créer | `POST /opportunities` | `opportunity.create` | Nouvelle opportunité |
 | Modifier | `PATCH /opportunities/{id}` | `opportunity.update` | Modifier l'opportunité |
-| Supprimer | `DELETE /opportunities/{id}` | `opportunity.update` | Liste et formulaire, avec confirmation |
+| Supprimer | `DELETE /opportunities/{id}` | `opportunity.update` | Formulaire, avec confirmation |
 
 Le formulaire de modification est pré-rempli depuis l'API et **n'envoie que les champs
 réellement changés**. Le journal d'audit reste ainsi lisible : une ligne par champ
@@ -272,18 +363,17 @@ de prédiction à un besoin de rédaction fait passer la recommandation de « IA
 à « Générative ».
 
 La suppression demande une confirmation nommant l'opportunité et ce qui disparaît avec
-elle, puis est tracée dans le journal d'audit.
+elle, puis est tracée dans le journal d'audit. Un dossier soumis, approuvé ou rejeté, ou qui porte
+un projet, ne se supprime plus : l'API répond 409.
+
+Le statut et la phase ne font pas partie des champs modifiables. Ils résultent du circuit décrit
+dans [ARCHITECTURE.md](ARCHITECTURE.md#5-la-décision-du-comité).
 
 ### Priorisation pondérée
 
-Le bouton « Recalculer la priorisation » ouvre un panneau qui expose les six critères du
+Depuis le portefeuille, la Direction ouvre un panneau qui expose les six critères du
 score. Les poids sont réglables, renormalisés à 100 % à l'affichage comme côté serveur,
 et le panneau affiche ensuite les mouvements de rang réellement produits.
-
-Auparavant le bouton envoyait toujours les poids par défaut : le classement ne pouvait
-donc jamais changer, et l'action paraissait sans effet. Rendre les pondérations
-réglables est ce qui lui donne un sens, conformément à l'exigence M7 de poids
-paramétrables.
 
 Le panneau permet aussi d'ajuster la taille de vague et de recalculer le critère de
 synergie depuis le graphe de dépendances. Cette dernière option reste désactivée par
@@ -292,40 +382,27 @@ explicite.
 
 ---
 
-## 10. Commandes
+## 10. Tests
 
-Ces commandes supposent l'environnement virtuel activé. Sous PowerShell :
-`.\.venv\Scripts\Activate.ps1` — voir le [README backend](../backend/README.md) pour
-les autres terminaux.
+L'installation et les commandes sont dans le [README backend](../backend/README.md). Les tests qui
+portent sur les droits :
 
 ```bash
 cd backend
-
-# Migrations
-alembic upgrade head
-alembic downgrade -1
-
-# Données de démonstration (11 rôles, 13 comptes)
-python -m app.seed --reset
-
-# Tests
-python -m pytest                                   # les 93 tests
-python -m pytest tests/test_permissions.py      -v # droits par rôle
-python -m pytest tests/test_scope.py            -v # périmètre départemental
-python -m pytest tests/test_tenant_isolation.py -v # cloisonnement des organisations
-python -m pytest tests/test_opportunities.py    -v # CRUD et priorisation
-python -m pytest tests/test_diagnostic.py       -v # instruction du diagnostic
-python -m pytest tests/test_endpoint_protection.py -v # garde-fous structurels
+python -m pytest tests/test_permissions.py          # droits par rôle
+python -m pytest tests/test_scope.py                # périmètre départemental
+python -m pytest tests/test_tenant_isolation.py     # cloisonnement des organisations
+python -m pytest tests/test_security_regressions.py # failles corrigées, qui doivent le rester
+python -m pytest tests/test_endpoint_protection.py  # aucune route sans contrôle
 ```
 
-Les tests s'exécutent contre la base de développement peuplée par le seed. Ils créent
-une seconde organisation temporaire pour éprouver l'isolation, puis la suppriment ; ils
-nettoient chaque objet qu'ils créent. Le jeu de démonstration n'est pas altéré.
+Ils tournent sur leur propre base, créée et peuplée pour l'occasion, jamais sur celle de
+développement.
 
 ### Garde-fous automatisés
 
 [`tests/test_endpoint_protection.py`](../backend/tests/test_endpoint_protection.py)
-vérifie trois propriétés structurelles de l'API, indépendamment du métier :
+vérifie quatre propriétés structurelles de l'API, indépendamment du métier :
 
 1. Aucune route n'est exposée sans contrôle de permission, hors une liste explicite
    d'endpoints ouverts (connexion, profil propre, notifications propres).
@@ -334,3 +411,4 @@ vérifie trois propriétés structurelles de l'API, indépendamment du métier :
    été interprétée par FastAPI comme un `?scope=`, rendant l'endpoint inutilisable sans
    lever d'erreur.
 3. Aucune dépendance n'est traitée comme un corps de requête.
+4. Toutes les routes métier sont sous le préfixe versionné `/api/v1`.

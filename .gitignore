@@ -24,3 +24,15 @@ tsconfig.tsbuildinfo
 
 # Tests
 .pytest_cache/
+test-results/
+
+# LaTeX
+rapport/build/
+rapport/*.aux
+rapport/*.log
+rapport/*.toc
+rapport/*.lof
+rapport/*.lot
+rapport/*.out
+rapport/*.synctex.gz
+rapport/**/*.aux

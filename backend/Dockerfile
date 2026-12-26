@@ -5,16 +5,21 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# libpq est requis par psycopg2 ; gcc sert uniquement a la compilation des roues
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends gcc libpq-dev \
-    && rm -rf /var/lib/apt/lists/*
-
+# Toutes les dépendances ont une version compilée : aucun compilateur dans l'image.
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt \
-    && apt-get purge -y gcc && apt-get autoremove -y
+RUN pip install --no-cache-dir --only-binary=:all: -r requirements.txt
 
-COPY . .
+# Le code appartient à root : l'application ne peut pas se modifier elle-même.
+COPY alembic.ini .
+COPY alembic ./alembic
+COPY app ./app
+
+RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin medicacom
+USER 10001
 
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --retries=5 \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-server-header"]

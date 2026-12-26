@@ -1,220 +1,59 @@
-/** Types miroir des schemas Pydantic exposes par l'API. */
+/**
+ * Types de l'API.
+ *
+ * Les alias viennent du schéma OpenAPI : `npm run types` les régénère, et une réponse qui
+ * change casse la compilation au lieu de casser l'écran. Les interfaces déclarées à la
+ * suite décrivent les réponses que le backend n'a pas encore typées.
+ */
+import type { components } from "./schema";
 
-export interface Permission {
-  id: number;
-  code: string;
-  label: string;
-  module?: string | null;
-  group?: string | null;
-}
+type S = components["schemas"];
 
-export type ScopeLevel = "platform" | "organization" | "site" | "department" | "own";
+export type Permission = S["PermissionOut"];
+export type Role = S["RoleOut"];
+export type RoleSummary = S["RoleSummary"];
+export type NamedRef = S["NamedRef"];
+export type AccessScope = S["ScopeOut"];
+export type CurrentUser = S["MeOut"];
+export type UserSummary = S["UserSummary"];
+export type UserDetail = S["UserOut"];
+export type Organization = S["OrganizationOut"];
+export type Site = S["SiteOut"];
+export type Department = S["DepartmentOut"];
+export type DimensionScore = S["DimensionScoreOut"];
+export type MaturityLevel = S["MaturityLevelOut"];
+export type Readiness = S["ReadinessOut"];
+export type AssessmentResponse = S["AssessmentResponseOut"];
+export type AssessmentDetail = S["AssessmentDetail"];
+export type Assessment = S["AssessmentOut"];
+export type ScoreContribution = S["ScoreContribution"];
+export type ScoreExplanation = S["ScoreExplanationOut"];
+export type MatrixPoint = S["MatrixPoint"];
+export type DuplicatePair = S["DuplicatePair"];
+export type KpiCardData = S["KpiCard"];
+export type PhaseBucket = S["PhaseBucket"];
+export type PortfolioRow = S["PortfolioRow"];
+export type DirectionDashboard = S["DirectionDashboard"];
+export type Notification = S["NotificationOut"];
+export type PrioritizedItem = S["PrioritizedItem"];
+export type PrioritizeResult = S["PrioritizeResult"];
+export type DemoAccount = S["DemoAccount"];
+export type DemoAccounts = S["DemoAccountsOut"];
+export type Approval = S["ApprovalOut"];
+export type SheetDocument = S["DocumentOut"];
+export type SheetDocumentDetail = S["DocumentDetail"];
+export type Project = S["ProjectOut"];
+export type ProjectListItem = S["ProjectListItem"];
+export type ProjectDetail = S["ProjectDetail"];
+export type Stage = S["StageOut"];
+export type Risk = S["RiskOut"];
+export type Milestone = S["MilestoneOut"];
+export type Task = S["TaskOut"];
+export type Issue = S["IssueOut"];
 
-export interface Role {
-  id: number;
-  code: string;
-  label: string;
-  description?: string | null;
-  scope_level: ScopeLevel;
-  is_system: boolean;
-  is_platform: boolean;
-  permissions: Permission[];
-}
+/** Décision d'un comité ou d'une gate. */
+export type Decision = S["ApprovalCreate"]["decision"];
 
-/** Vue compacte d'un role, telle que renvoyee par /auth/me et /org/roles. */
-export interface RoleSummary {
-  id: number;
-  code: string;
-  label: string;
-  description?: string | null;
-  scope_level: ScopeLevel;
-  is_system: boolean;
-  is_platform: boolean;
-  permission_codes: string[];
-  user_count: number;
-}
-
-export interface NamedRef {
-  id: number;
-  name: string;
-  code: string;
-}
-
-export interface AccessScope {
-  level: ScopeLevel;
-  level_label: string;
-  organization_id: number;
-  department_ids: number[];
-  site_ids: number[];
-  is_organization_wide: boolean;
-}
-
-/** Profil complet : c'est lui qui pilote menu, ecrans et actions disponibles. */
-export interface CurrentUser {
-  id: number;
-  email: string;
-  full_name: string;
-  job_title?: string | null;
-  is_active: boolean;
-  is_superuser: boolean;
-  last_login_at?: string | null;
-  organization: NamedRef;
-  sites: NamedRef[];
-  departments: NamedRef[];
-  roles: RoleSummary[];
-  primary_role?: RoleSummary | null;
-  permissions: string[];
-  scope: AccessScope;
-}
-
-/** Ligne de la table des utilisateurs dans l'administration. */
-export interface UserSummary {
-  id: number;
-  email: string;
-  full_name: string;
-  job_title?: string | null;
-  is_active: boolean;
-  is_superuser: boolean;
-  last_login_at?: string | null;
-  role_codes: string[];
-  role_labels: string[];
-  department_names: string[];
-  site_names: string[];
-  scope_level: ScopeLevel;
-}
-
-export interface UserDetail {
-  id: number;
-  organization_id: number;
-  department_id?: number | null;
-  email: string;
-  full_name: string;
-  job_title?: string | null;
-  is_active: boolean;
-  is_superuser: boolean;
-  last_login_at?: string | null;
-  roles: Role[];
-  departments: NamedRef[];
-  sites: NamedRef[];
-}
-
-export interface RoleTemplate {
-  code: string;
-  label: string;
-  description: string;
-  scope_level: ScopeLevel;
-  scope_label: string;
-  is_platform: boolean;
-  permissions: string[];
-}
-
-export interface Organization {
-  id: number;
-  name: string;
-  code: string;
-  industry?: string | null;
-  country?: string | null;
-  description?: string | null;
-}
-
-export interface TokenResponse {
-  access_token: string;
-  token_type: string;
-  expires_in: number;
-}
-
-export interface Site {
-  id: number;
-  name: string;
-  code: string;
-  city?: string | null;
-  country?: string | null;
-  site_type?: string | null;
-}
-
-export interface Department {
-  id: number;
-  name: string;
-  code: string;
-  family?: string | null;
-  head_name?: string | null;
-  site_id?: number | null;
-}
-
-/* ------------------------------------------------------------ diagnostic */
-export interface DimensionScore {
-  axis: "technique" | "metier";
-  dimension_code: string;
-  dimension_label: string;
-  score: number;
-  weight: number;
-  confidence: number;
-  weighted_score: number;
-  max_weighted: number;
-  is_blocking: boolean;
-  is_watch: boolean;
-  is_critical: boolean;
-  /** Faux tant que la dimension n'a pas été instruite (confiance nulle). */
-  is_answered: boolean;
-  evidence?: string | null;
-}
-
-export interface MaturityLevel {
-  level: number;
-  label: string;
-  description: string;
-}
-
-export interface Readiness {
-  global_score: number;
-  level: number;
-  level_label: string;
-  level_description: string;
-  technical_average: number;
-  business_average: number;
-  completion_rate: number;
-  answered_count: number;
-  total_count: number;
-  blocking_threshold: number;
-  dimensions: DimensionScore[];
-  blocking_dimensions: DimensionScore[];
-  watch_dimensions: DimensionScore[];
-  pending_dimensions: DimensionScore[];
-  maturity_scale: MaturityLevel[];
-}
-
-/** Une réponse de diagnostic, telle qu'elle est éditée dans le questionnaire. */
-export interface AssessmentResponse {
-  id: number;
-  assessment_id: number;
-  axis: "technique" | "metier";
-  dimension_code: string;
-  dimension_label: string;
-  question?: string | null;
-  score: number;
-  weight: number;
-  confidence: number;
-  evidence?: string | null;
-  owner?: string | null;
-  is_critical?: boolean | null;
-}
-
-export interface AssessmentDetail extends Assessment {
-  responses: AssessmentResponse[];
-}
-
-export interface Assessment {
-  id: number;
-  name: string;
-  campaign?: string | null;
-  site_id?: number | null;
-  status: string;
-  completion_rate: number;
-  blocking_threshold: number;
-  notes?: string | null;
-}
-
-/* ---------------------------------------------------------- opportunites */
 export interface Recommendation {
   id: number;
   opportunity_id: number;
@@ -298,38 +137,6 @@ export interface Opportunity {
   site_name?: string | null;
 }
 
-export interface ScoreContribution {
-  criterion: string;
-  label: string;
-  value: number;
-  weight: number;
-  contribution: number;
-}
-
-export interface ScoreExplanation {
-  priority_score: number;
-  weighted_sum: number;
-  risk_score: number;
-  risk_penalty: number;
-  max_risk_penalty: number;
-  weights: Record<string, number>;
-  contributions: ScoreContribution[];
-  formula: string;
-}
-
-export interface MatrixPoint {
-  id: number;
-  code: string;
-  title: string;
-  impact: number;
-  feasibility: number;
-  benefit: number;
-  ai_type?: string | null;
-  ai_type_label?: string | null;
-  quadrant: string;
-  priority_score: number;
-}
-
 export interface ReferenceItem {
   code: string;
   label: string;
@@ -339,7 +146,9 @@ export interface Reference {
   ai_types: ReferenceItem[];
   phases: ReferenceItem[];
   statuses: ReferenceItem[];
+  /** Poids en vigueur dans l'organisation, puis poids d'origine du modèle. */
   scoring_weights: Record<string, number>;
+  default_scoring_weights: Record<string, number>;
 }
 
 export interface QuestionnaireQuestion {
@@ -365,65 +174,6 @@ export interface Questionnaire {
   available_families: string[];
 }
 
-export interface DuplicatePair {
-  source_id: number;
-  source_code: string;
-  source_title: string;
-  target_id: number;
-  target_code: string;
-  target_title: string;
-  similarity: number;
-  shared_terms: string[];
-  shared_assets: string[];
-  verdict: string;
-}
-
-/* ------------------------------------------------------------ dashboards */
-export interface KpiCardData {
-  key: string;
-  label: string;
-  value: number;
-  unit?: string | null;
-  hint?: string | null;
-  trend?: string | null;
-  tone: string;
-}
-
-export interface PhaseBucket {
-  code: string;
-  label: string;
-  count: number;
-  share: number;
-}
-
-export interface PortfolioRow {
-  id: number;
-  code: string;
-  title: string;
-  department_name?: string | null;
-  ai_type?: string | null;
-  ai_type_label?: string | null;
-  phase: string;
-  phase_label: string;
-  status: string;
-  priority_score: number;
-  priority_rank?: number | null;
-  wave?: number | null;
-  expected_benefit_eur: number;
-  estimated_cost_eur?: number;
-  risk_score: number;
-}
-
-export interface DirectionDashboard {
-  kpis: KpiCardData[];
-  matrix: MatrixPoint[];
-  phases: PhaseBucket[];
-  top_priorities: PortfolioRow[];
-  readiness_global?: number | null;
-  total_opportunities: number;
-}
-
-/* ---------------------------------------------------------------- valeur */
 export interface BusinessCase {
   horizon_years: number;
   tco_eur: number;
@@ -450,26 +200,14 @@ export interface KpiProgress {
   target_label?: string | null;
   progress_percent?: number | null;
   opportunity_id?: number | null;
+  /** Relevés datés, du plus ancien au plus récent. Absents d'une fiche. */
+  history?: { date: string; value: number }[];
 }
 
 export interface ValueDashboard {
-  portfolio: {
-    projects: number;
-    tco_eur: number;
-    annual_benefit_eur: number;
-    cumulated_benefit_eur: number;
-    net_value_eur: number;
-    roi_percent: number;
-    average_payback_months?: number | null;
-  };
+  portfolio: S["PortfolioValue"];
   kpis: KpiProgress[];
-  by_department: {
-    department: string;
-    tco_eur: number;
-    annual_benefit_eur: number;
-    roi_percent: number;
-    count: number;
-  }[];
+  by_department: S["DepartmentValue"][];
   roi_ranking: {
     id: number;
     code: string;
@@ -482,7 +220,6 @@ export interface ValueDashboard {
   }[];
 }
 
-/* -------------------------------------------------------- fiche projet */
 export interface SheetRisk {
   title: string;
   category?: string | null;
@@ -521,38 +258,32 @@ export interface ProjectSheet {
     fired_rules: FiredRule[];
   };
   kpis: KpiProgress[];
-  business_case: BusinessCase;
+  /** Absent sans droit financier. */
+  business_case: BusinessCase | null;
   risks: SheetRisk[];
   priority: ScoreExplanation & {
     rank?: number | null;
     portfolio_size: number;
+    portfolio_average: Record<string, number>;
     wave?: number | null;
   };
+  document: { id: number; status: string; current_version: number } | null;
   project: {
+    id?: number | null;
     code?: string | null;
     next_gate_label?: string | null;
     next_gate_date?: string | null;
   };
 }
 
-export interface Notification {
-  id: number;
-  title: string;
-  body?: string | null;
-  level: string;
-  entity_type?: string | null;
-  entity_id?: number | null;
-  is_read: boolean;
-  created_at: string;
-}
-
-
-/* ------------------------------------------------- tableau de bord de departement */
 export interface DepartmentDashboard {
   scope: AccessScope & { department_names: string[] };
   kpis: KpiCardData[];
   phases: PhaseBucket[];
   opportunities: PortfolioRow[];
+  /** Absent sans droit financier. */
+  value: S["PortfolioValue"] | null;
+  open_risks: S["RiskPoint"][];
   projects: {
     id: number;
     code: string;
@@ -565,49 +296,4 @@ export interface DepartmentDashboard {
     next_gate_date?: string | null;
   }[];
   kpi_progress: KpiProgress[];
-  risks: {
-    id: number;
-    title: string;
-    category?: string | null;
-    score: number;
-    severity: string;
-    status: string;
-  }[];
-}
-
-
-/* ------------------------------------------------------------- M7 : priorisation */
-export interface PrioritizedItem {
-  id: number;
-  code: string;
-  title: string;
-  priority_score: number;
-  priority_rank: number;
-  wave: number;
-  department_name?: string | null;
-  ai_type_label?: string | null;
-  phase: string;
-  status: string;
-}
-
-export interface PrioritizeResult {
-  weights: Record<string, number>;
-  items: PrioritizedItem[];
-}
-
-
-/* ------------------------------------- aide a la connexion (developpement seul) */
-export interface DemoAccount {
-  email: string;
-  full_name: string;
-  job_title?: string | null;
-  role_label: string;
-  scope_label: string;
-  departments: string[];
-}
-
-export interface DemoAccounts {
-  /** Renseigne seulement si l'exploitant a publie DEMO_PASSWORD. */
-  password?: string | null;
-  accounts: DemoAccount[];
 }

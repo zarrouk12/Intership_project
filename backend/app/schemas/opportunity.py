@@ -5,7 +5,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from app.schemas.common import ORMModel
+from app.schemas.common import Amount, Kind, ORMModel, StrictModel, Title
 
 
 class RecommendationOut(ORMModel):
@@ -21,8 +21,11 @@ class RecommendationOut(ORMModel):
     guardrails: list[str] | None = None
 
 
-class OpportunityBase(BaseModel):
-    title: str
+class OpportunityFields(BaseModel):
+    """Ce que l'utilisateur saisit. Code, phase et statut n'en font pas partie : ils
+    résultent du circuit de décision."""
+
+    title: Title
     summary: str | None = None
     department_id: int | None = None
     site_id: int | None = None
@@ -36,8 +39,6 @@ class OpportunityBase(BaseModel):
     business_owner: str | None = None
     technical_owner: str | None = None
 
-    phase: str = "qualification"
-    status: str = "brouillon"
     answers: dict[str, Any] = Field(default_factory=dict)
 
     data_available: bool = False
@@ -66,16 +67,22 @@ class OpportunityBase(BaseModel):
     risk_probability: int = Field(default=1, ge=1, le=5)
     risk_impact: int = Field(default=1, ge=1, le=5)
 
-    expected_benefit_eur: float = 0.0
-    estimated_cost_eur: float = 0.0
+    expected_benefit_eur: Amount = 0.0
+    estimated_cost_eur: Amount = 0.0
 
 
-class OpportunityCreate(OpportunityBase):
-    code: str | None = None
+class OpportunityCreate(OpportunityFields, StrictModel):
+    pass
 
 
-class OpportunityUpdate(BaseModel):
-    title: str | None = None
+class OpportunitySimulation(OpportunityFields, StrictModel):
+    """Aide à la saisie : l'intitulé peut encore manquer."""
+
+    title: str = ""
+
+
+class OpportunityUpdate(StrictModel):
+    title: Title | None = None
     summary: str | None = None
     department_id: int | None = None
     site_id: int | None = None
@@ -86,8 +93,6 @@ class OpportunityUpdate(BaseModel):
     sponsor: str | None = None
     business_owner: str | None = None
     technical_owner: str | None = None
-    phase: str | None = None
-    status: str | None = None
     answers: dict[str, Any] | None = None
 
     data_available: bool | None = None
@@ -115,14 +120,19 @@ class OpportunityUpdate(BaseModel):
     risk_probability: int | None = Field(default=None, ge=1, le=5)
     risk_impact: int | None = Field(default=None, ge=1, le=5)
 
-    expected_benefit_eur: float | None = None
-    estimated_cost_eur: float | None = None
+    expected_benefit_eur: Amount | None = None
+    estimated_cost_eur: Amount | None = None
 
 
-class OpportunityOut(ORMModel, OpportunityBase):
+class OpportunityOut(ORMModel, OpportunityFields):
     id: int
     organization_id: int
     code: str
+    title: str
+    phase: str
+    status: str
+    expected_benefit_eur: float
+    estimated_cost_eur: float
     priority_score: float
     priority_rank: int | None = None
     wave: int | None = None
@@ -151,16 +161,16 @@ class ScoreExplanationOut(BaseModel):
     formula: str
 
 
-class ScoringWeights(BaseModel):
-    impact_business: float | None = Field(default=None, ge=0)
-    impact_financial: float | None = Field(default=None, ge=0)
-    feasibility: float | None = Field(default=None, ge=0)
-    alignment: float | None = Field(default=None, ge=0)
-    readiness: float | None = Field(default=None, ge=0)
-    synergies: float | None = Field(default=None, ge=0)
+class ScoringWeights(StrictModel):
+    impact_business: float | None = Field(default=None, ge=0, le=100)
+    impact_financial: float | None = Field(default=None, ge=0, le=100)
+    feasibility: float | None = Field(default=None, ge=0, le=100)
+    alignment: float | None = Field(default=None, ge=0, le=100)
+    readiness: float | None = Field(default=None, ge=0, le=100)
+    synergies: float | None = Field(default=None, ge=0, le=100)
 
 
-class PrioritizeRequest(BaseModel):
+class PrioritizeRequest(StrictModel):
     weights: ScoringWeights | None = None
     wave_size: int = Field(default=6, ge=1, le=50)
     # Recalcul du critere de synergie depuis le graphe de dependances (M6). Desactive par
@@ -189,19 +199,20 @@ class PrioritizeResult(BaseModel):
 class DependencyBase(BaseModel):
     source_opportunity_id: int
     target_opportunity_id: int | None = None
-    kind: str
+    kind: Kind
     asset_ref: str | None = None
-    label: str
+    label: Title
     strength: float = Field(default=1.0, ge=0, le=1)
     is_blocking: bool = False
     notes: str | None = None
 
 
-class DependencyCreate(DependencyBase):
+class DependencyCreate(DependencyBase, StrictModel):
     pass
 
 
 class DependencyOut(ORMModel, DependencyBase):
+    kind: str
     id: int
     organization_id: int
 
@@ -233,3 +244,4 @@ class MatrixPoint(BaseModel):
     ai_type_label: str | None = None
     quadrant: str
     priority_score: float
+    priority_rank: int | None = None

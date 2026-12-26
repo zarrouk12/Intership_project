@@ -1,9 +1,11 @@
 """Schemas M6 : processus, applications, sources de donnees, KPI."""
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
-from app.schemas.common import ORMModel
+from app.schemas.common import ORMModel, StrictModel, Title
 
 
 class ProcessBase(BaseModel):
@@ -17,8 +19,8 @@ class ProcessBase(BaseModel):
     is_gxp: bool = False
 
 
-class ProcessCreate(ProcessBase):
-    pass
+class ProcessCreate(ProcessBase, StrictModel):
+    name: Title
 
 
 class ProcessOut(ORMModel, ProcessBase):
@@ -36,8 +38,8 @@ class ApplicationBase(BaseModel):
     notes: str | None = None
 
 
-class ApplicationCreate(ApplicationBase):
-    pass
+class ApplicationCreate(ApplicationBase, StrictModel):
+    name: Title
 
 
 class ApplicationOut(ORMModel, ApplicationBase):
@@ -58,8 +60,8 @@ class DataSourceBase(BaseModel):
     owner: str | None = None
 
 
-class DataSourceCreate(DataSourceBase):
-    pass
+class DataSourceCreate(DataSourceBase, StrictModel):
+    name: Title
 
 
 class DataSourceOut(ORMModel, DataSourceBase):
@@ -82,14 +84,15 @@ class KPIBase(BaseModel):
     opportunity_id: int | None = None
 
 
-class KPICreate(KPIBase):
-    pass
+class KPICreate(KPIBase, StrictModel):
+    name: Title
+    direction: Literal["up", "down"] = "down"
 
 
-class KPIUpdate(BaseModel):
-    name: str | None = None
+class KPIUpdate(StrictModel):
+    name: Title | None = None
     unit: str | None = None
-    direction: str | None = None
+    direction: Literal["up", "down"] | None = None
     baseline_value: float | None = None
     target_value: float | None = None
     current_value: float | None = None

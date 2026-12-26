@@ -1,7 +1,7 @@
 # Rapport technique — Medicacom AOI Transformation
 
 Source LaTeX du rapport de projet. Tout est écrit en LaTeX pur : les diagrammes
-(cas d'utilisation, classes, architecture, flux, sécurité) sont dessinés en TikZ,
+(cas d'utilisation, classes, états, séquences, architecture, déploiement, sécurité) sont dessinés en TikZ,
 aucun outil externe n'est nécessaire pour les produire.
 
 ## Arborescence
@@ -14,22 +14,26 @@ rapport/
     00-pages-liminaires.tex    couverture, remerciements, résumé, abstract, tables
     01-introduction.tex        introduction générale
     02-analyse.tex             contexte, problématique, objectifs, modules M1–M12
-    03-conception.tex          acteurs, rôles, cas d'utilisation, modèle de données
+    03-conception.tex          acteurs, rôles, cas d'utilisation, circuit de décision,
+                               modèle de données, architecture
     04-realisation.tex         technologies, moteur de règles, algorithmes, sécurité
-    05-interfaces.tex          les 14 écrans + encadrés de présentation orale
+    05-interfaces.tex          les écrans + encadrés de présentation orale
     06-tests.tex               stratégie, résultats, difficultés
     07-conclusion.tex          bilan, limites, perspectives
   annexes/
     a-soutenance.tex           guide de démonstration minuté + 30 questions/réponses
     b-references.tex           documentations, normes, référentiels
-  images/                      captures d'écran à déposer (voir images/README.md)
+  images/                      captures d'écran (voir images/README.md)
+  diagrammes/                  versions PlantUML des diagrammes
+  main.pdf                     le rapport compilé
 ```
 
 ## Avant de compiler
 
-Ouvrir `main.tex` et renseigner les variables marquées `[À COMPLÉTER : ...]` :
-université, école, département, formation, diplôme, auteur, encadrants.
-Aucune information d'établissement n'a été inventée.
+Les informations de la page de garde sont des variables en tête de `main.tex` :
+université, école, département, formation, diplôme, auteur, encadrants. Une variable
+laissée vide n'est pas imprimée. Restent à renseigner : département, formation, diplôme
+et noms des deux encadrants.
 
 ## Compilation
 
@@ -42,7 +46,8 @@ ou, sans latexmk :
 
 ```bash
 pdflatex main.tex
-pdflatex main.tex     # deuxième passe : table des matières, figures, références
+pdflatex main.tex     # table des matières, figures, références
+pdflatex main.tex     # mise en page définitive des tableaux longs
 ```
 
 Le moteur attendu est **pdfLaTeX** (`inputenc` en UTF-8 + `fontenc` T1).
@@ -53,12 +58,11 @@ Le moteur attendu est **pdfLaTeX** (`inputenc` en UTF-8 + `fontenc` T1).
 `setspace`, `xcolor` (option `table`), `graphicx`, `float`, `tikz`, `pgfplots`,
 `booktabs`, `array`, `longtable`, `tabularx`, `multirow`, `makecell`, `enumitem`,
 `caption`, `subcaption`, `fancyhdr`, `titlesec`, `framed`, `listings`, `hyperref`,
-`cleveref`.
+`cleveref`, `etoolbox`.
 
 Tous figurent dans une distribution TeX Live complète ou MiKTeX.
 
 ## Captures d'écran
 
-Le document compile **sans aucune capture** : chaque emplacement affiche alors un
-cadre pointillé nommant le fichier attendu. Voir `images/README.md` pour la liste
-des quinze noms de fichiers.
+Les vingt captures sont dans `images/`. S'il en manque une, le document compile quand même
+et affiche un cadre pointillé au nom du fichier attendu. Voir `images/README.md`.

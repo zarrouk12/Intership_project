@@ -18,7 +18,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-
 # ======================================================================================
 # Niveaux de perimetre, du plus large au plus etroit
 # ======================================================================================
@@ -88,7 +87,7 @@ PERMISSIONS: list[tuple[str, str, str, str]] = [
     ("opportunity.update", "Modifier une opportunité", "M3", "Opportunités"),
     ("opportunity.validate", "Valider ou arbitrer une opportunité", "M3", "Opportunités"),
     ("recommendation.read", "Consulter le détail du moteur de qualification", "M4", "Opportunités"),
-    ("recommendation.override", "Modifier la recommandation avec justification", "M4", "Opportunités"),
+    ("recommendation.override", "Relancer le calcul de la recommandation", "M4", "Opportunités"),
 
     # --- M6 Architecture et donnees ---
     ("architecture.read", "Consulter processus, applications et dépendances", "M6", "Architecture"),
@@ -318,8 +317,8 @@ ROLE_TEMPLATES: list[RoleTemplate] = [
         code="ai_lead",
         label="AI Lead / Data Scientist",
         description=(
-            "Analyse les opportunités qualifiées, peut amender la recommandation avec "
-            "justification, définit les critères de performance et les garde-fous."
+            "Analyse les opportunités qualifiées, peut relancer le calcul de "
+            "la recommandation, définit les critères de performance et les garde-fous."
         ),
         scope_level=ScopeLevel.ORGANIZATION,
         permissions=(

@@ -9,23 +9,24 @@
 \documentclass[12pt,a4paper,openany]{report}
 
 \input{preambule}
+\usepackage{etoolbox} % \ifdefempty : lignes facultatives de la page de garde
 
 % ---------------------------------------------------------------------
-%  À COMPLÉTER — variables de la page de garde
+%  Variables de la page de garde. Une valeur laissée vide n'est pas imprimée.
 % ---------------------------------------------------------------------
-\newcommand{\varUniversite}{[À COMPLÉTER : nom de l'université]}
-\newcommand{\varEcole}{[À COMPLÉTER : nom de l'école ou de la faculté]}
-\newcommand{\varDepartement}{[À COMPLÉTER : département]}
-\newcommand{\varFormation}{[À COMPLÉTER : intitulé de la formation]}
-\newcommand{\varDiplome}{[À COMPLÉTER : diplôme préparé]}
+\newcommand{\varUniversite}{Université nord-américaine privée}
+\newcommand{\varEcole}{Institut International de Technologie (IIT), Sfax}
+\newcommand{\varDepartement}{}
+\newcommand{\varFormation}{}
+\newcommand{\varDiplome}{}
 
 \newcommand{\varTitre}{Conception et développement de Medicacom AOI Transformation}
 \newcommand{\varSousTitre}{Plateforme SaaS de pilotage de l'adoption de
   l'Intelligence Artificielle dans l'industrie pharmaceutique}
 
-\newcommand{\varAuteur}{[À COMPLÉTER : prénom et nom]}
-\newcommand{\varEncadrantAcademique}{[À COMPLÉTER : encadrant académique]}
-\newcommand{\varEncadrantEntreprise}{[À COMPLÉTER : encadrant en entreprise]}
+\newcommand{\varAuteur}{Marwen Zarrouk}
+\newcommand{\varEncadrantAcademique}{}
+\newcommand{\varEncadrantEntreprise}{}
 \newcommand{\varEntreprise}{Medicacom}
 \newcommand{\varAnnee}{2026 / 2027}
 

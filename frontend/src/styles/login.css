@@ -1,0 +1,155 @@
+.login {
+  display: grid;
+  min-height: 100dvh;
+}
+
+.login-aside {
+  display: none;
+}
+
+.login-form {
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
+  padding: 40px 20px;
+}
+
+.login-form .brand {
+  margin-bottom: 32px;
+  color: var(--text);
+}
+
+.login-form h1 {
+  margin-bottom: 24px;
+}
+
+.login-form .btn-primary {
+  width: 100%;
+  min-height: 44px;
+}
+
+.login-form .alert {
+  margin-bottom: 16px;
+}
+
+.login-form .input {
+  min-height: 44px;
+  font-size: var(--text-16);
+}
+
+.password {
+  position: relative;
+}
+
+.password .input {
+  padding-right: 48px;
+}
+
+.password .icon-button {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  color: var(--muted);
+}
+
+.login-help {
+  margin-top: 16px;
+  color: var(--muted);
+}
+
+.login-demo {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.login-demo summary {
+  cursor: pointer;
+}
+
+.login-demo ul {
+  max-height: 280px;
+  margin-top: 8px;
+  overflow-y: auto;
+}
+
+.login-demo li {
+  border-bottom: 1px solid var(--border);
+}
+
+.login-demo button {
+  width: 100%;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.login-demo button:hover {
+  background: var(--sunken);
+}
+
+.login-demo button span {
+  display: block;
+  color: var(--muted);
+}
+
+@media (min-width: 960px) {
+  .login {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+
+  .login-aside {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 48px;
+    padding: 40px clamp(32px, 4vw, 64px);
+    background: var(--ink);
+    color: #c3cbe4;
+  }
+
+  .login-aside p:first-of-type {
+    max-width: 17ch;
+    color: #fff;
+    font-size: var(--text-40);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+
+  .login-aside p + p {
+    max-width: 46ch;
+    margin-top: 20px;
+    font-size: var(--text-16);
+  }
+
+  .login-form {
+    align-self: center;
+  }
+
+  .login-form .brand {
+    display: none;
+  }
+}
+
+/* Les cinq phases d'un projet, du besoin à la production. */
+.login-steps {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: 520px;
+}
+
+.login-steps li {
+  flex: 1;
+  padding-top: 10px;
+  border-top: 0 solid var(--step-1);
+  font-size: var(--text-12);
+}
+
+.login-steps li:nth-child(1) { border-top-width: 24px; }
+.login-steps li:nth-child(2) { border-top-width: 52px; }
+.login-steps li:nth-child(3) { border-top-width: 84px; }
+.login-steps li:nth-child(4) { border-top-width: 120px; border-color: var(--step-2); }
+.login-steps li:nth-child(5) { border-top-width: 160px; border-color: var(--series-2); }

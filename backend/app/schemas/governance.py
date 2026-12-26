@@ -4,9 +4,9 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import Field
 
-from app.schemas.common import ORMModel
+from app.schemas.common import Decision, ORMModel, StrictModel
 
 
 class VersionOut(ORMModel):
@@ -20,25 +20,27 @@ class VersionOut(ORMModel):
     created_at: datetime
 
 
-class ApprovalBase(BaseModel):
+class ApprovalCreate(StrictModel):
+    """Le décideur et la date viennent du serveur, jamais du corps de la requête."""
+
+    decision: Decision
+    comment: str | None = Field(default=None, max_length=4000)
+    committee: str | None = Field(default=None, max_length=160)
+
+
+class ApprovalOut(ORMModel):
+    id: int
+    organization_id: int
     document_id: int | None = None
     opportunity_id: int | None = None
     project_id: int | None = None
+    version_number: int | None = None
     stage_code: str | None = None
     committee: str | None = None
     approver_name: str | None = None
-    decision: str = "en_attente"
+    decision: str
     decided_on: date | None = None
     comment: str | None = None
-
-
-class ApprovalCreate(ApprovalBase):
-    pass
-
-
-class ApprovalOut(ORMModel, ApprovalBase):
-    id: int
-    organization_id: int
 
 
 class DocumentOut(ORMModel):
@@ -52,6 +54,7 @@ class DocumentOut(ORMModel):
     status: str
     current_version: int
     author: str | None = None
+    submitted_at: datetime | None = None
 
 
 class DocumentDetail(DocumentOut):
@@ -59,9 +62,9 @@ class DocumentDetail(DocumentOut):
     approvals: list[ApprovalOut] = []
 
 
-class GenerateSheetRequest(BaseModel):
-    change_summary: str | None = None
-    label: str | None = None
+class SheetVersionRequest(StrictModel):
+    change_summary: str | None = Field(default=None, max_length=4000)
+    label: str | None = Field(default=None, max_length=120)
 
 
 class NotificationOut(ORMModel):
@@ -86,4 +89,5 @@ class AuditLogOut(ORMModel):
     entity_label: str | None = None
     old_value: dict[str, Any] | None = None
     new_value: dict[str, Any] | None = None
+    ip_address: str | None = None
     created_at: datetime

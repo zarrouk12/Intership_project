@@ -1,61 +1,49 @@
-/** Client axios : injecte le jeton JWT et deconnecte proprement sur 401. */
+/**
+ * Client de l'API.
+ *
+ * La session vit dans un cookie httpOnly : aucun script, donc aucune faille XSS, ne peut
+ * la lire. L'en-tête ci-dessous est exigé par le backend sur chaque écriture ; un autre
+ * site ne peut pas l'ajouter, ce qui bloque les requêtes forgées.
+ */
 import axios from "axios";
-
-const TOKEN_KEY = "medicacom.token";
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? "/api/v1",
-  headers: { "Content-Type": "application/json" },
+  headers: { "Content-Type": "application/json", "X-Requested-With": "medicacom" },
 });
 
-export function getToken(): string | null {
-  try {
-    return window.localStorage.getItem(TOKEN_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function setToken(token: string | null): void {
-  try {
-    if (token) window.localStorage.setItem(TOKEN_KEY, token);
-    else window.localStorage.removeItem(TOKEN_KEY);
-  } catch {
-    /* stockage indisponible : la session reste valable pour l'onglet courant */
-  }
+export async function get<T>(url: string, params?: Record<string, unknown>): Promise<T> {
+  const { data } = await api.get<T>(url, { params });
+  return data;
 }
 
 let onUnauthorized: (() => void) | null = null;
 
-export function setUnauthorizedHandler(handler: () => void): void {
+/** Appelé quand une session expire en cours d'usage. */
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
   onUnauthorized = handler;
 }
 
-api.interceptors.request.use((config) => {
-  const token = getToken();
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
+export const isStatus = (error: unknown, status: number): boolean =>
+  axios.isAxiosError(error) && error.response?.status === status;
+
+api.interceptors.response.use(undefined, (error) => {
+  if (isStatus(error, 401) && !error.config?.url?.startsWith("/auth/")) onUnauthorized?.();
+  return Promise.reject(error);
 });
 
-api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error?.response?.status === 401) {
-      setToken(null);
-      onUnauthorized?.();
-    }
-    return Promise.reject(error);
-  },
-);
-
-/** Extrait un message lisible depuis une erreur FastAPI. */
+/** Message lisible tiré d'une erreur de l'API. */
 export function errorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const detail = error.response?.data?.detail;
     if (typeof detail === "string") return detail;
-    if (Array.isArray(detail) && detail.length) return detail[0]?.msg ?? "Requete invalide";
-    if (error.code === "ERR_NETWORK") return "API injoignable. Verifiez que le backend est demarre.";
-    return error.message;
+    if (Array.isArray(detail) && detail.length) {
+      const field = detail[0]?.loc?.at(-1);
+      return `Valeur refusée${field ? ` pour « ${field} »` : ""} : ${detail[0]?.msg ?? "format invalide"}`;
+    }
+    if (!error.response) return "Le service ne répond pas. Vérifiez votre connexion, puis réessayez.";
+    return "La demande a échoué. Réessayez dans un instant.";
   }
-  return "Une erreur inattendue est survenue";
+  if (error instanceof Error && error.message) return error.message;
+  return "Une erreur inattendue est survenue.";
 }

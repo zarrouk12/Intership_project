@@ -1,45 +1,65 @@
+# Installation de production. Les secrets viennent du fichier .env (modèle : .env.example) ;
+# s'il en manque un, rien ne démarre. Seul le service web est joignable de l'extérieur.
+name: medicacom
+
+x-durci: &durci
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-backend: &backend
+  build: ./backend
+  image: medicacom-backend
+  environment: &env-backend
+    ENVIRONMENT: production
+    DATABASE_URL: postgresql+psycopg2://medicacom:${POSTGRES_PASSWORD:?à définir dans .env}@db:5432/medicacom
+    SECRET_KEY: ${SECRET_KEY:?à définir dans .env}
+    # Le backend n'est joignable que par nginx, qui réécrit l'adresse du client.
+    TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+
 services:
   db:
     image: postgres:16-alpine
-    container_name: medicacom-db
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: odoo
-      POSTGRES_PASSWORD: odoo
+      POSTGRES_USER: medicacom
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?à définir dans .env}
       POSTGRES_DB: medicacom
-    ports:
-      - "5432:5432"
     volumes:
-      - medicacom-db:/var/lib/postgresql/data
+      - donnees:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U odoo -d medicacom"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U medicacom -d medicacom"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
 
-  backend:
-    build: ./backend
-    container_name: medicacom-api
-    environment:
-      DATABASE_URL: postgresql+psycopg2://odoo:odoo@db:5432/medicacom
-      SECRET_KEY: change-me-in-production
-      BACKEND_CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
-    ports:
-      - "8000:8000"
+  # Met le schéma à jour puis s'arrête ; le backend attend sa réussite.
+  migrations:
+    <<: [*backend, *durci]
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
     depends_on:
       db:
         condition: service_healthy
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
 
-  frontend:
-    build: ./frontend
-    container_name: medicacom-web
-    environment:
-      VITE_API_TARGET: http://backend:8000
-    ports:
-      - "5173:5173"
+  backend:
+    <<: [*backend, *durci]
     depends_on:
-      - backend
-    command: npm run dev -- --host 0.0.0.0
+      migrations:
+        condition: service_completed_successfully
+
+  web:
+    <<: *durci
+    build: ./frontend
+    image: medicacom-web
+    environment:
+      REAL_IP_FROM: ${REAL_IP_FROM:-127.0.0.1}
+    # Cette machine seulement, par défaut : l'accès depuis le réseau passe par un proxy HTTPS.
+    ports:
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
 
 volumes:
-  medicacom-db:
+  donnees:

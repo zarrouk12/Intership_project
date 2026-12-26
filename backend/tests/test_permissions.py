@@ -6,7 +6,6 @@ import pytest
 from app.core.rbac import ALL_PERMISSIONS, ROLE_BY_CODE
 from tests.conftest import API
 
-
 # ======================================================================================
 # Profil et catalogue
 # ======================================================================================

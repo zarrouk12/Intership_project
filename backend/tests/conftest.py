@@ -1,22 +1,26 @@
-"""Fixtures des tests d'autorisation.
+"""Fixtures communes aux tests.
 
-Les tests s'executent contre la base de developpement peuplee par `python -m app.seed`.
-Ils n'ecrivent que dans une organisation temporaire creee puis supprimee par la fixture
-`other_organization`, et nettoient chaque objet qu'ils creent dans l'organisation de
-demonstration. Aucune donnee du jeu de demonstration n'est alteree.
+Les tests disposent de leur propre base, jamais de celle de développement. Son URL vient
+de TEST_DATABASE_URL ; à défaut, c'est la base de développement suffixée par `_test`.
+Elle est créée si besoin, migrée par Alembic puis peuplée par le seed.
 """
 from __future__ import annotations
 
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import delete, select
 
-from app.core.database import SessionLocal
-from app.core.rbac import ROLE_BY_CODE
-from app.core.security import hash_password
-from app.main import app
-from app.models.organization import Department, Organization, Site
-from app.models.rbac import Permission, Role, User
+from tests import database
+
+database.use(database.test_database_url())
+
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import delete, select  # noqa: E402
+
+from app.core.database import SessionLocal  # noqa: E402
+from app.core.rbac import ROLE_BY_CODE  # noqa: E402
+from app.core.security import hash_password  # noqa: E402
+from app.main import app  # noqa: E402
+from app.models.organization import Department, Organization, Site  # noqa: E402
+from app.models.rbac import Permission, Role, User  # noqa: E402
 
 API = "/api/v1"
 PASSWORD = "medicacom2026"
@@ -38,14 +42,28 @@ ACCOUNTS: dict[str, str] = {
 }
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _base_de_test():
+    """Reconstruit une base de test neuve, identique à une installation réelle."""
+    database.rebuild()
+
+
+@pytest.fixture(autouse=True)
+def _sans_cookie(client):
+    """Le client est partagé : une session ouverte par un test ne doit pas fuir ailleurs."""
+    client.cookies.clear()
+    yield
+    client.cookies.clear()
+
+
 @pytest.fixture(scope="session")
-def client() -> TestClient:
+def client(_base_de_test) -> TestClient:
     with TestClient(app) as test_client:
         yield test_client
 
 
 @pytest.fixture(scope="session")
-def db():
+def db(_base_de_test):
     session = SessionLocal()
     try:
         yield session
@@ -55,7 +73,7 @@ def db():
 
 
 def _login(client: TestClient, email: str) -> str:
-    response = client.post(f"{API}/auth/login", json={"email": email, "password": PASSWORD})
+    response = client.post(f"{API}/auth/token", data={"username": email, "password": PASSWORD})
     assert response.status_code == 200, f"Connexion impossible pour {email} : {response.text}"
     return response.json()["access_token"]
 

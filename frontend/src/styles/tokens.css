@@ -1,0 +1,59 @@
+:root {
+  color-scheme: light;
+
+  /* surfaces */
+  --bg: #f3f5f9;
+  --surface: #ffffff;
+  --sunken: #eef1f7;
+  --border: #e2e7f0;
+  --border-strong: #c5cddb;
+
+  /* texte */
+  --text: #0f1729;
+  --muted: #566176;
+
+  /* identité et états */
+  --accent: #2f5bea;
+  --accent-dark: #2346c7;
+  --accent-deep: #1a3596;
+  --accent-soft: #e9eefd;
+  --amber: #8a4f00;
+  --amber-soft: #fff0d6;
+  --amber-mark: #f0a020;
+  --red: #bf2b3d;
+  --red-soft: #fdeaed;
+  --green: #0a6e5c;
+  --green-soft: #dff5f0;
+  --ink: #0e1633;
+
+  /* graphiques : trois séries au plus, vérifiées pour le daltonisme ; phases du clair au foncé */
+  --series-1: #2f5bea;
+  --series-2: #f2703d;
+  --series-3: #0fb5a6;
+  --track: #dfe6fa;
+  --grid: #e6eaf2;
+  --axis: #b4bdcc;
+  --step-1: #93abf8;
+  --step-2: #6d8bf4;
+  --step-3: #4468ea;
+  --step-4: #2a4cc9;
+  --step-5: #1b3288;
+
+  /* échelle typographique : six tailles, pas une de plus */
+  --text-12: 0.75rem;
+  --text-14: 0.875rem;
+  --text-16: 1rem;
+  --text-20: 1.25rem;
+  --text-28: 1.75rem;
+  --text-40: 2.5rem;
+
+  --sans: "Geist Variable", "Segoe UI", system-ui, sans-serif;
+
+  /* rayons */
+  --r-sm: 6px;
+  --r-md: 9px;
+  --r-lg: 14px;
+
+  --gap: 20px;
+  --gutter: clamp(16px, 2.4vw, 36px);
+}

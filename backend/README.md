@@ -42,30 +42,32 @@ Variables du `.env` :
 
 | Variable | Rôle |
 |---|---|
+| `ENVIRONMENT` | `development` en local. **Absent, il vaut `production`** |
 | `DATABASE_URL` | URL SQLAlchemy, par défaut `postgresql+psycopg2://odoo:odoo@localhost:5432/medicacom` |
-| `SECRET_KEY` | Clé de signature des JWT — à remplacer en production |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | Durée de validité du jeton (720 par défaut) |
-| `BACKEND_CORS_ORIGINS` | Origines autorisées, séparées par des virgules |
-| `FIRST_SUPERUSER_EMAIL` / `FIRST_SUPERUSER_PASSWORD` | Compte administrateur créé par le seed |
-| `ENVIRONMENT` | `development` ou `production` — voir ci-dessous |
-| `DEMO_PASSWORD` | Mot de passe commun aux comptes de démonstration, publié par l'aide de connexion |
+| `TEST_DATABASE_URL` | Base des tests, effacée à chaque exécution ; par défaut la précédente suffixée par `_test` |
+| `SECRET_KEY` | Signature des sessions, 32 caractères au moins. Facultative en développement |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | Durée d'une session, 120 par défaut ; elle se prolonge tant qu'on l'utilise |
+| `COOKIE_SECURE` | Cookie réservé à HTTPS. Vide : oui partout, sauf en développement |
+| `BACKEND_CORS_ORIGINS` | Origines autorisées, séparées par des virgules. Vide si l'interface partage l'adresse de l'API |
+| `TRUSTED_PROXIES` | Proxys dont l'en-tête `X-Forwarded-For` est cru |
+| `DEMO_MODE` | Affiche les comptes de démonstration à la connexion ; sans effet hors développement |
+| `DEMO_PASSWORD` | Mot de passe commun des comptes de démonstration, utilisé par le seed |
+| `FIRST_SUPERUSER_EMAIL` | Adresse du compte Medicacom créé par le seed |
 
-### Passage en production
+### En production
 
-L'écran de connexion propose une aide listant les comptes de démonstration. Elle est
-alimentée par `GET /auth/demo-accounts`, qui **n'existe qu'en développement** : dès que
-`ENVIRONMENT` vaut autre chose, l'endpoint répond 404 et le bloc disparaît de
-l'interface. Aucun compte n'est écrit en dur côté React, donc rien à modifier dans le
-frontend pour livrer.
+L'API refuse de démarrer si `SECRET_KEY` manque, est une valeur déjà publiée ou compte moins de
+32 caractères. `/docs`, le schéma OpenAPI et les comptes de démonstration répondent 404.
 
-```ini
-ENVIRONMENT=production
-DEMO_PASSWORD=
-SECRET_KEY=<une chaîne longue et aléatoire>
+Aucun compte n'existe au départ. Créez l'organisation et son administrateur ; le mot de passe est
+demandé au clavier :
+
+```bash
+python -m app.bootstrap --organization "Pharma SA" --code PHARMA \
+  --email admin@pharma.example --name "Prénom Nom"
 ```
 
-Videz `DEMO_PASSWORD` : même en développement, un champ vide empêche la publication du
-mot de passe, la liste restant alors purement informative.
+L'installation complète avec Docker est décrite dans le [README principal](../README.md#docker).
 
 ## Migrations
 
@@ -91,7 +93,7 @@ python -m app.seed --reset    # vide les tables métier puis reconstruit
 uvicorn app.main:app --reload --port 8000
 ```
 
-- Documentation interactive : `http://127.0.0.1:8000/docs`
+- Documentation interactive, en développement : `http://127.0.0.1:8000/docs`
 - Schéma OpenAPI : `http://127.0.0.1:8000/api/v1/openapi.json`
 - Sonde de santé : `http://127.0.0.1:8000/health`
 
@@ -99,37 +101,33 @@ uvicorn app.main:app --reload --port 8000
 
 | Répertoire | Contenu |
 |---|---|
-| `app/core` | Configuration Pydantic Settings, moteur et session SQLAlchemy, hachage bcrypt et JWT |
-| `app/models` | Modèles déclaratifs, un module par domaine, plus les référentiels de codes dans `base.py` |
-| `app/schemas` | Schémas Pydantic v2, séparés en variantes `Create`, `Update` et `Out` |
-| `app/api/deps.py` | Dépendances communes : session, utilisateur courant, contrôle de permissions, isolation tenant |
-| `app/api/routers` | Un router par module fonctionnel |
-| `app/services` | Logique métier pure, sans dépendance à FastAPI, donc testable isolément |
+| `app/api/routers` | Une route par action : sa permission, son schéma, un appel de service |
+| `app/api/deps.py` | Session, permissions, périmètre |
+| `app/services` | Cas d'usage : ils reçoivent un `Context` et ignorent HTTP |
+| `app/domain` | Règles pures : scores, maturité, valeur, qualification, circuit de décision |
+| `app/repositories` | Toutes les requêtes, bornées à l'organisation et au département |
+| `app/models`, `app/schemas` | Tables ; formats Pydantic d'entrée et de sortie |
+| `app/core` | Configuration, sécurité, erreurs, catalogue des permissions |
 
-## Isolation multi-tenant
+`tests/test_architecture.py` vérifie que ces couches ne se contournent pas. Les schémas sont dans
+[ARCHITECTURE.md](../docs/ARCHITECTURE.md).
 
-`get_tenant_id` dérive l'organisation depuis le jeton, jamais depuis le corps de la
-requête. `get_or_404` vérifie l'appartenance de chaque entité au tenant courant avant
-de la renvoyer : une ressource d'une autre organisation répond 404, pas 403, afin de
-ne pas divulguer son existence.
+## Ajouter une route
 
-## Contrôle d'accès
+1. Déclarez la permission : `dependencies=allow("opportunity.update")`.
+2. Recevez le contexte (`ctx: Ctx`) et passez-le à un service.
+3. Dans le service, lisez par `ctx.repo.get` ou `ctx.repo.list`, et par `ctx.repo.get_for_write`
+   avant de modifier. Le périmètre s'applique tout seul.
+4. Écrivez par `ctx.create`, `ctx.update` ou `ctx.delete` : le journal suit.
 
-`require_permissions("code")` construit une dépendance qui vérifie les permissions
-portées par les rôles de l'utilisateur. Les superutilisateurs passent tous les
-contrôles. Permissions disponibles :
-
-`org.manage`, `diagnostic.write`, `opportunity.write`, `architecture.write`,
-`project.write`, `project.approve`, `sheet.write`, `sheet.approve`, `value.write`,
-`admin.audit`.
+Une route sans permission fait échouer `tests/test_endpoint_protection.py`. Les permissions sont
+listées dans [RBAC.md](../docs/RBAC.md).
 
 ## Journal d'audit
 
-`app/services/audit.py` expose `log_action` pour une création ou une suppression et
-`log_update` pour une modification. `log_update` photographie l'entité avant
-changement, compare les colonnes et n'enregistre que le delta réel — une requête qui
-ne change rien n'écrit pas de ligne. Les valeurs sont normalisées en JSON (dates en
-ISO, décimaux en flottants).
+`ctx.create`, `ctx.update` et `ctx.delete` écrivent dans `audit_log`, dans la même transaction que
+la modification. Seuls les champs réellement changés sont conservés, et une requête qui ne change
+rien n'écrit pas de ligne. Les mots de passe n'y figurent jamais.
 
 ## Explicabilité
 
@@ -138,7 +136,7 @@ Trois endpoints renvoient le raisonnement et pas seulement le résultat :
 | Endpoint | Ce qu'il expose |
 |---|---|
 | `GET /api/v1/opportunities/{id}/score` | Chaque critère avec sa valeur, son poids, sa contribution, le risque brut et la pénalité |
-| `POST /api/v1/opportunities/{id}/qualify` | Règles satisfaites et manquées, alternatives écartées avec leur score, garde-fous |
+| `POST /api/v1/opportunities/{id}/qualify` | Recalcule la recommandation : règles satisfaites et manquées, alternatives écartées avec leur score, garde-fous |
 | `GET /api/v1/diagnostic/readiness` | Chaque dimension avec sa note, son poids, sa confiance, sa preuve et son statut bloquant |
 
 `POST /api/v1/opportunities/qualify/simulate` permet de tester une qualification sans

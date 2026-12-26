@@ -1,199 +1,166 @@
-"""Dependances communes : session, utilisateur courant, RBAC, perimetre, multi-tenant.
+"""Dépendances communes : session, utilisateur courant, permissions et périmètre.
 
-Toute decision d'autorisation passe par ce module. Une regle et une seule :
+Toute décision d'autorisation tient en une règle :
 
-    permission (ce qui est autorise)  x  perimetre (sur quoi)
+    permission (ce qui est autorisé)  x  périmètre (sur quoi)
 
-Aucun endpoint ne teste un nom de role. Masquer un bouton cote React ne protege rien :
-chaque endpoint sensible porte sa propre verification.
+La permission se vérifie ici, sur chaque route. Le périmètre s'impose dans les dépôts
+(`app.repositories.base`). Aucun endpoint ne teste un nom de rôle, et masquer un bouton
+côté React ne protège rien.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Annotated, Callable, Iterable
+import ipaddress
+from collections.abc import Callable, Iterable
+from typing import Annotated
 
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, Request, Response
 from fastapi.security import OAuth2PasswordBearer
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.errors import Forbidden, Unauthorized
 from app.core.rbac import ScopeLevel
-from app.core.security import decode_access_token
+from app.core.security import create_access_token, decode_access_token, past_half_life
 from app.models.rbac import User
+from app.repositories.accounts import departments_of_sites
+from app.repositories.scope import AccessScope
+from app.services.context import Context
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_PREFIX}/auth/token", auto_error=False)
 
-DbSession = Annotated[Session, Depends(get_db)]
+#: `scope="function"` : la transaction est validée avant l'envoi de la réponse. Un code 2xx
+#: garantit donc que la donnée est en base.
+DbSession = Annotated[Session, Depends(get_db, scope="function")]
 
 
 # ======================================================================================
-# Utilisateur courant
+# Session
 # ======================================================================================
+
+#: En-tête exigé des écritures authentifiées par cookie. Un formulaire hébergé ailleurs ne
+#: peut pas le poser : le navigateur demanderait d'abord l'accord de l'API (CORS).
+CSRF_HEADER = "X-Requested-With"
+CSRF_VALUE = "medicacom"
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def set_session_cookie(response: Response, user: User) -> None:
+    response.set_cookie(
+        settings.SESSION_COOKIE,
+        create_access_token(user),
+        max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        path=settings.API_V1_PREFIX,
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="strict",
+    )
+
+
+def clear_session_cookie(response: Response) -> None:
+    response.delete_cookie(
+        settings.SESSION_COOKIE,
+        path=settings.API_V1_PREFIX,
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="strict",
+    )
+
 
 def get_current_user(
+    request: Request,
+    response: Response,
     db: DbSession,
-    token: Annotated[str | None, Depends(oauth2_scheme)] = None,
+    bearer: Annotated[str | None, Depends(oauth2_scheme)] = None,
 ) -> User:
-    credentials_error = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Identifiants invalides ou expirés",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
-    if not token:
-        raise credentials_error
-
-    payload = decode_access_token(token)
-    if not payload or not payload.get("sub"):
-        raise credentials_error
-
-    user = db.get(User, int(payload["sub"]))
-    if user is None:
-        raise credentials_error
+    """Jeton `Authorization` pour les clients d'API, cookie pour l'interface."""
+    from_cookie = bearer is None
+    token = request.cookies.get(settings.SESSION_COOKIE) if from_cookie else bearer
+    payload = decode_access_token(token) if token else None
+    user = db.get(User, int(payload["sub"])) if payload else None
+    if user is None or user.token_version != payload["ver"]:
+        raise Unauthorized("Session absente ou expirée", {"WWW-Authenticate": "Bearer"})
     if not user.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Compte désactivé. Contactez l'administrateur de votre organisation.",
-        )
+        raise Forbidden("Compte désactivé. Contactez l'administrateur de votre organisation.")
+    if from_cookie:
+        if request.method not in SAFE_METHODS and request.headers.get(CSRF_HEADER) != CSRF_VALUE:
+            raise Forbidden(f"En-tête {CSRF_HEADER} manquant : requête refusée.")
+        if past_half_life(payload):
+            set_session_cookie(response, user)
     return user
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
-def get_tenant_id(current_user: CurrentUser) -> int:
-    """Organisation imposee par le jeton : aucune requete ne peut en sortir."""
-    return current_user.organization_id
-
-
-TenantId = Annotated[int, Depends(get_tenant_id)]
-
-
 # ======================================================================================
-# Perimetre effectif
+# Périmètre et contexte
 # ======================================================================================
 
-@dataclass
-class AccessScope:
-    """Perimetre effectif de l'utilisateur, calcule une fois par requete."""
-
-    user: User
-    organization_id: int
-    level: str
-    department_ids: set[int]
-    site_ids: set[int]
-
-    # ------------------------------------------------------------------ interrogation
-    @property
-    def is_platform(self) -> bool:
-        return self.level == ScopeLevel.PLATFORM
-
-    @property
-    def is_organization_wide(self) -> bool:
-        """Vrai lorsque l'utilisateur voit et modifie toute son organisation."""
-        return self.level in (ScopeLevel.PLATFORM, ScopeLevel.ORGANIZATION)
-
-    def visible_departments(self) -> set[int] | None:
-        """Departements lisibles. `None` signifie : aucune restriction."""
-        if self.is_organization_wide:
-            return None
-        return set(self.department_ids)
-
-    def can_read_department(self, department_id: int | None) -> bool:
-        if self.is_organization_wide:
-            return True
-        if department_id is None:
-            # Un objet non rattache reste lisible : il n'appartient a aucun departement
-            # concurrent et masquer l'existence d'un orphelin n'apporte rien.
-            return True
-        return department_id in self.department_ids
-
-    def can_write_department(self, department_id: int | None) -> bool:
-        """L'ecriture ne deborde jamais du perimetre, meme quand la lecture le permet."""
-        if self.is_organization_wide:
-            return True
-        if department_id is None:
-            return False
-        return department_id in self.department_ids
-
-    def has(self, *codes: str) -> bool:
-        return all(self.user.has_permission(code) for code in codes)
-
-    def has_any(self, *codes: str) -> bool:
-        return any(self.user.has_permission(code) for code in codes)
-
-    # ------------------------------------------------------------------- application
-    def assert_can_write_department(self, department_id: int | None, label: str = "cet élément") -> None:
-        if not self.can_write_department(department_id):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=(
-                    f"Périmètre insuffisant pour modifier {label} : "
-                    f"votre accès est limité à vos départements de rattachement."
-                ),
-            )
-
-    def filter_by_department(self, stmt, column):
-        """Restreint une requete aux departements du perimetre, le cas echeant."""
-        allowed = self.visible_departments()
-        if allowed is None:
-            return stmt
-        if not allowed:
-            # Perimetre departemental sans rattachement : rien n'est visible.
-            return stmt.where(column.is_(None), column.is_not(None))
-        return stmt.where(column.in_(allowed))
-
-    def as_dict(self) -> dict:
-        return {
-            "level": self.level,
-            "level_label": ScopeLevel.LABELS.get(self.level, self.level),
-            "organization_id": self.organization_id,
-            "department_ids": sorted(self.department_ids),
-            "site_ids": sorted(self.site_ids),
-            "is_organization_wide": self.is_organization_wide,
-        }
-
-
-def get_scope(current_user: CurrentUser) -> AccessScope:
+def get_scope(db: DbSession, current_user: CurrentUser) -> AccessScope:
+    level = current_user.scope_level
+    departments = current_user.department_ids
+    if level == ScopeLevel.SITE and current_user.site_ids:
+        departments = departments | departments_of_sites(db, current_user.site_ids)
     return AccessScope(
         user=current_user,
         organization_id=current_user.organization_id,
-        level=current_user.scope_level,
-        department_ids=current_user.department_ids,
-        site_ids=current_user.site_ids,
+        level=level,
+        department_ids=frozenset(departments),
+        site_ids=frozenset(current_user.site_ids),
     )
 
 
 Scope = Annotated[AccessScope, Depends(get_scope)]
 
 
+def client_ip(request: Request) -> str:
+    """Adresse du client. `X-Forwarded-For` n'est cru que s'il vient d'un proxy déclaré :
+    on remonte alors la chaîne depuis la fin, jusqu'à la première adresse non déclarée."""
+    peer = request.client.host if request.client else "inconnue"
+    networks = [ipaddress.ip_network(n, strict=False) for n in settings.trusted_proxies]
+
+    def trusted(address: str) -> bool:
+        try:
+            return any(ipaddress.ip_address(address) in network for network in networks)
+        except ValueError:
+            return False
+
+    hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+    while trusted(peer) and hops:
+        peer = hops.pop()
+    return peer[:60]
+
+
+ClientIp = Annotated[str, Depends(client_ip)]
+
+
+def get_context(db: DbSession, current_user: CurrentUser, scope: Scope, ip: ClientIp) -> Context:
+    return Context(db=db, user=current_user, scope=scope, ip=ip)
+
+
+Ctx = Annotated[Context, Depends(get_context)]
+
+
 # ======================================================================================
-# Controle de permissions
+# Permissions
 # ======================================================================================
 
-def _deny(missing: Iterable[str], mode: str = "toutes") -> HTTPException:
+def _deny(missing: Iterable[str]) -> Forbidden:
     codes = ", ".join(sorted(missing))
-    article = "les permissions" if mode == "toutes" else "l'une des permissions"
-    return HTTPException(
-        status_code=status.HTTP_403_FORBIDDEN,
-        detail=f"Accès refusé : cette action requiert {article} suivantes — {codes}.",
-    )
+    return Forbidden(f"Accès refusé : cette action requiert les permissions suivantes — {codes}.")
 
 
 def require_permission(*codes: str) -> Callable[[User], User]:
-    """Exige **toutes** les permissions listees.
+    """Exige toutes les permissions listées.
 
-    Renvoie une dependance FastAPI a poser en `Depends(...)` sur l'endpoint. Le
-    superutilisateur de plateforme franchit tous les controles de permission, mais reste
-    soumis au filtrage multi-tenant de `get_or_404`.
+    Le collaborateur Medicacom franchit les contrôles de permission, mais reste soumis au
+    cloisonnement par organisation des dépôts.
     """
 
     def _checker(current_user: CurrentUser) -> User:
-        if current_user.is_superuser:
-            return current_user
-        owned = current_user.permission_codes
-        missing = [code for code in codes if code not in owned]
+        missing = [code for code in codes if not current_user.has_permission(code)]
         if missing:
             raise _deny(missing)
         return current_user
@@ -201,81 +168,6 @@ def require_permission(*codes: str) -> Callable[[User], User]:
     return _checker
 
 
-def require_any_permission(*codes: str) -> Callable[[User], User]:
-    """Exige **au moins une** des permissions listees."""
-
-    def _checker(current_user: CurrentUser) -> User:
-        if current_user.is_superuser:
-            return current_user
-        owned = current_user.permission_codes
-        if not any(code in owned for code in codes):
-            raise _deny(codes, mode="une")
-        return current_user
-
-    return _checker
-
-
-#: Conserve pour compatibilite : `require_permissions` etait le nom historique.
-require_permissions = require_permission
-
-
-def require_platform_admin(current_user: CurrentUser) -> User:
-    """Reserve aux collaborateurs Medicacom administrant la plateforme."""
-    if current_user.is_superuser or current_user.has_permission("platform.admin"):
-        return current_user
-    raise HTTPException(
-        status_code=status.HTTP_403_FORBIDDEN,
-        detail="Accès réservé à l'administration de la plateforme Medicacom.",
-    )
-
-
-PlatformAdmin = Annotated[User, Depends(require_platform_admin)]
-
-
-# ======================================================================================
-# Divers
-# ======================================================================================
-
-def client_ip(request: Request) -> str | None:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else None
-
-
-ClientIp = Annotated[str | None, Depends(client_ip)]
-
-
-def tenant_filter(model, tenant_id: int):
-    """Applique systematiquement le filtre organization_id sur une requete."""
-    return select(model).where(model.organization_id == tenant_id)
-
-
-def get_or_404(db: Session, model, obj_id: int, tenant_id: int, label: str = "Ressource"):
-    """Recupere une entite en verifiant son appartenance au tenant courant.
-
-    Une ressource d'une autre organisation repond 404 et non 403 : le code 403
-    confirmerait son existence a un utilisateur qui n'a pas a la connaitre.
-    """
-    obj = db.get(model, obj_id)
-    if obj is None or getattr(obj, "organization_id", None) != tenant_id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"{label} introuvable")
-    return obj
-
-
-def get_scoped_or_404(
-    db: Session, model, obj_id: int, scope: AccessScope, label: str = "Ressource", *, write: bool = False
-):
-    """Comme `get_or_404`, en verifiant en plus le perimetre departemental.
-
-    En lecture, un objet hors perimetre repond 404. En ecriture, un objet lisible mais
-    hors perimetre d'ecriture repond 403 : l'utilisateur sait qu'il existe, on lui dit
-    seulement qu'il ne peut pas le modifier.
-    """
-    obj = get_or_404(db, model, obj_id, scope.organization_id, label)
-    department_id = getattr(obj, "department_id", None)
-    if write:
-        scope.assert_can_write_department(department_id, label.lower())
-    elif not scope.can_read_department(department_id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"{label} introuvable")
-    return obj
+def allow(*codes: str) -> list:
+    """Raccourci de route : `@router.get("/costs", dependencies=allow("finance.read"))`."""
+    return [Depends(require_permission(*codes))]

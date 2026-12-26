@@ -20,16 +20,16 @@
 
 % --------------------------------------------------------------------- couleurs
 \usepackage[table]{xcolor}
-\definecolor{medicaDark}{HTML}{10231C}   % vert sombre de la charte
-\definecolor{medicaGreen}{HTML}{157F5C}  % vert accent
-\definecolor{medicaDeep}{HTML}{0F5E44}   % vert foncé
-\definecolor{medicaTeal}{HTML}{1C6B7D}   % teal (données)
-\definecolor{medicaAmber}{HTML}{A66A16}  % ambre (attention)
-\definecolor{medicaRed}{HTML}{B23A3A}    % rouge (risque)
-\definecolor{medicaSoft}{HTML}{E6F1EB}   % vert très clair
-\definecolor{medicaBg}{HTML}{EDF2EF}     % fond
-\definecolor{medicaBorder}{HTML}{E1E8E4} % bordure
-\definecolor{medicaMuted}{HTML}{5E6F67}  % texte atténué
+\definecolor{medicaDark}{HTML}{0E1633}   % encre de la charte
+\definecolor{medicaAccent}{HTML}{2F5BEA} % bleu cobalt, couleur d'accent
+\definecolor{medicaDeep}{HTML}{1A3596}   % bleu foncé
+\definecolor{medicaTeal}{HTML}{0A6E5C}   % vert (données, réussite)
+\definecolor{medicaAmber}{HTML}{8A4F00}  % ambre (attention)
+\definecolor{medicaRed}{HTML}{BF2B3D}    % rouge (refus, risque)
+\definecolor{medicaSoft}{HTML}{E9EEFD}   % bleu très clair
+\definecolor{medicaBg}{HTML}{F3F5F9}     % fond
+\definecolor{medicaBorder}{HTML}{C5CDDB} % bordure
+\definecolor{medicaMuted}{HTML}{566176}  % texte atténué
 
 % ------------------------------------------------------------------ graphiques
 \usepackage{graphicx}
@@ -37,7 +37,7 @@
 \usepackage{tikz}
 \usetikzlibrary{
   shapes.geometric, shapes.misc, arrows.meta, positioning, fit, calc,
-  backgrounds, decorations.pathreplacing, patterns, matrix, chains
+  backgrounds, decorations.pathreplacing, patterns, matrix, chains, babel
 }
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
@@ -46,6 +46,7 @@
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{longtable}
+\usepackage{needspace}
 \usepackage{tabularx}
 \usepackage{multirow}
 \usepackage{makecell}
@@ -58,7 +59,7 @@
 % ----------------------------------------------------------------------- listes
 \usepackage{enumitem}
 \setlist{itemsep=2pt, topsep=4pt, parsep=0pt}
-\setlist[itemize]{label=\textcolor{medicaGreen}{\textbullet}}
+\setlist[itemize]{label=\textcolor{medicaAccent}{\textbullet}}
 
 % -------------------------------------------------------------------- légendes
 \usepackage{caption}
@@ -70,6 +71,8 @@
 
 % ------------------------------------------------------------------- en-têtes
 \usepackage{fancyhdr}
+\setlength{\headheight}{14pt}
+\addtolength{\topmargin}{-2pt}
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\textcolor{medicaMuted}{\nouppercase{\leftmark}}}
@@ -84,7 +87,7 @@
 \usepackage{titlesec}
 \titleformat{\chapter}[display]
   {\normalfont\huge\bfseries\color{medicaDeep}}
-  {\filright\Large\textcolor{medicaGreen}{\chaptertitlename\ \thechapter}}
+  {\filright\Large\textcolor{medicaAccent}{\chaptertitlename\ \thechapter}}
   {8pt}{\Huge}
 \titlespacing*{\chapter}{0pt}{-14pt}{26pt}
 \titleformat{\section}{\Large\bfseries\color{medicaDeep}}{\thesection}{0.7em}{}
@@ -97,7 +100,7 @@
 % Encadré « Présentation orale suggérée » : sécable sur plusieurs pages.
 \newenvironment{oral}{%
   \par\medskip
-  \def\FrameCommand{\textcolor{medicaGreen}{\vrule width 3pt}\hspace{12pt}}%
+  \def\FrameCommand{\textcolor{medicaAccent}{\vrule width 3pt}\hspace{12pt}}%
   \MakeFramed{\advance\hsize-\width\FrameRestore}%
   \small\textbf{\textcolor{medicaDeep}{Présentation orale suggérée}}\par\smallskip
   \itshape\ignorespaces
@@ -173,7 +176,7 @@
   \begin{figure}[H]
   \centering
   \IfFileExists{images/#1}{%
-    \includegraphics[width=\captureL]{images/#1}%
+    \includegraphics[width=\captureL, height=0.62\textheight, keepaspectratio]{images/#1}%
   }{%
     \begin{tikzpicture}
       \draw[dashed, color=medicaBorder, line width=1pt, fill=medicaBg]
@@ -189,10 +192,10 @@
 }
 
 % Marqueurs d'état d'implémentation, employés dans les tableaux de synthèse.
-\newcommand{\fait}{\textcolor{medicaGreen}{\textbf{Implémenté}}}
+\newcommand{\fait}{\textcolor{medicaAccent}{\textbf{Implémenté}}}
 \newcommand{\partiel}{\textcolor{medicaAmber}{\textbf{Partiel}}}
 \newcommand{\absent}{\textcolor{medicaRed}{\textbf{Non implémenté}}}
-\newcommand{\oui}{\textcolor{medicaGreen}{\textbf{\checkmark}}}
+\newcommand{\oui}{\textcolor{medicaAccent}{\textbf{\checkmark}}}
 \newcommand{\non}{\textcolor{medicaMuted}{--}}
 
 % Raccourcis de nommage
@@ -205,11 +208,11 @@
     rectangle, rounded corners=4pt, draw=medicaBorder, fill=white,
     text width=2.9cm, align=center, minimum height=1cm, font=\small
   },
-  blocvert/.style={bloc, fill=medicaSoft, draw=medicaGreen},
+  blocaccent/.style={bloc, fill=medicaSoft, draw=medicaAccent},
   blocsombre/.style={bloc, fill=medicaDark, draw=medicaDark, text=white},
   blocteal/.style={bloc, fill=white, draw=medicaTeal},
   fleche/.style={-{Stealth[length=5pt]}, draw=medicaMuted, thick},
-  flechevert/.style={-{Stealth[length=5pt]}, draw=medicaGreen, thick},
+  flecheaccent/.style={-{Stealth[length=5pt]}, draw=medicaAccent, thick},
   acteur/.style={
     rectangle, draw=medicaDeep, fill=medicaSoft, rounded corners=3pt,
     text width=2.5cm, align=center, font=\scriptsize\bfseries, minimum height=0.8cm
@@ -226,11 +229,28 @@
   lien/.style={draw=medicaMuted, thin},
 }
 
-% En-tête de classe UML : nom + liste d'attributs.
+% Classe UML : nom, puis attributs séparés par \\.
 \newcommand{\umlclasse}[2]{%
-  \begin{tabular}{@{}l@{}}
-    \cellcolor{medicaSoft}\textbf{\strut~#1~}\\
+  \setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.05}%
+  \begin{tabular}{l}
+    \cellcolor{medicaSoft}\textbf{\strut #1}\\
     \hline
-    \begin{minipage}{\dimexpr\linewidth}\vspace{2pt}#2\vspace{2pt}\end{minipage}
+    {\setlength{\tabcolsep}{0pt}\begin{tabular}{l}#2\end{tabular}}
   \end{tabular}%
+}
+
+% Diagrammes de séquence : participants, messages, retours et étapes internes.
+\tikzset{
+  part/.style={bloc, draw=medicaAccent, fill=medicaSoft, text width=2.5cm,
+    minimum height=0.8cm, font=\scriptsize\bfseries},
+  vie/.style={draw=medicaBorder, dashed},
+  msg/.style={-{Stealth[length=5pt]}, draw=medicaAccent, thick},
+  retour/.style={-{Stealth[length=5pt]}, draw=medicaMuted, dashed},
+  refus/.style={-{Stealth[length=5pt]}, draw=medicaRed, dashed},
+  txt/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center},
+  etape/.style={rectangle, rounded corners=2pt, draw=medicaTeal, fill=white,
+    font=\scriptsize, align=center, inner sep=3pt},
+  etat/.style={bloc, rounded corners=9pt, draw=medicaAccent, text width=2.7cm,
+    minimum height=0.85cm},
+  initial/.style={circle, fill=medicaDark, minimum size=7pt, inner sep=0pt},
 }

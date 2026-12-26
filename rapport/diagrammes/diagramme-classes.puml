@@ -2,12 +2,12 @@
 ' =====================================================================
 '  Medicacom AOI Transformation — Diagramme de classes general (simplifie)
 '
-'  30 entites reelles du schema, issues de backend/app/models/.
+'  32 entites reelles du schema, issues de backend/app/models/.
 '  Version allegee, destinee a la lecture : les cles etrangeres ne sont
 '  plus listees en attributs — elles sont portees par les associations.
 '  Les 4 tables d'association deviennent des liens plusieurs-a-plusieurs.
 '
-'  Version exhaustive (34 classes, tous les attributs, toutes les FK) :
+'  Version exhaustive (36 classes, tous les attributs, toutes les FK) :
 '      diagramme-classes-detaille.puml
 '
 '  Rendu :  java -jar plantuml.jar -tsvg diagramme-classes.puml
@@ -24,29 +24,29 @@ skinparam defaultFontSize 13
 
 skinparam class {
   BackgroundColor #FFFFFF
-  BorderColor #0F5E44
+  BorderColor #1A3596
   BorderThickness 1.4
-  FontColor #16241E
+  FontColor #0E1633
   FontSize 14
   FontStyle bold
-  AttributeFontColor #16241E
+  AttributeFontColor #0E1633
   AttributeFontSize 12
-  StereotypeFontColor #5E6F67
+  StereotypeFontColor #566176
   StereotypeFontSize 11
 }
 skinparam package {
-  BackgroundColor #F5F8F6
-  BorderColor #C9D8D0
+  BackgroundColor #F3F5F9
+  BorderColor #C5CDDB
   BorderThickness 1.2
-  FontColor #0F5E44
+  FontColor #1A3596
   FontSize 14
   FontStyle bold
 }
 skinparam note {
-  BackgroundColor #E6F1EB
-  BorderColor #157F5C
+  BackgroundColor #E9EEFD
+  BorderColor #2F5BEA
   BorderThickness 1.4
-  FontColor #16241E
+  FontColor #0E1633
   FontSize 12
 }
 
@@ -60,6 +60,7 @@ package "Organisation et droits" as PA {
     code <<unique>>
     industry
     country
+    scoring_weights <<json>>
   }
 
   class Site {
@@ -82,6 +83,13 @@ package "Organisation et droits" as PA {
     job_title
     hashed_password <<bcrypt>>
     is_active
+    token_version
+  }
+
+  class LoginAttempt {
+    email
+    ip_address
+    created_at
   }
 
   class Role {
@@ -280,6 +288,7 @@ package "Gouvernance et audit" as PG {
     doc_type
     status
     current_version
+    submitted_at
   }
 
   class Version {
@@ -290,8 +299,17 @@ package "Gouvernance et audit" as PG {
 
   class Approval {
     committee
+    version_number
+    stage_code
     decision
+    comment
     decided_on
+  }
+
+  class CodeSequence {
+    prefix
+    year
+    last_value
   }
 
   class Notification {
@@ -311,67 +329,68 @@ package "Gouvernance et audit" as PG {
 }
 
 ' =====================================================================
-'  Associations — Organisation et droits   (vert fonce)
+'  Associations — Organisation et droits   (bleu fonce)
 ' =====================================================================
-Organization "1" *-[#0F5E44,thickness=2]- "0..*" Site : héberge >
-Organization "1" *-[#0F5E44,thickness=2]- "0..*" Department
-Organization "1" *-[#0F5E44,thickness=2]- "0..*" User : emploie >
-Organization "1" *-[#0F5E44,thickness=2]- "0..*" Role : définit >
-Site "1" o-[#0F5E44,thickness=2]- "0..*" Department
-User "0..*" -[#0F5E44,thickness=2]- "0..*" Department : rattachement >
-User "0..*" -[#0F5E44,thickness=2]- "0..*" Site
-User "0..*" -[#0F5E44,thickness=2]- "1..*" Role
-Role "0..*" -[#0F5E44,thickness=2]- "0..*" Permission
+Organization "1" *-[#1A3596,thickness=2]- "0..*" Site : héberge >
+Organization "1" *-[#1A3596,thickness=2]- "0..*" Department
+Organization "1" *-[#1A3596,thickness=2]- "0..*" User : emploie >
+Organization "1" *-[#1A3596,thickness=2]- "0..*" Role : définit >
+Site "1" o-[#1A3596,thickness=2]- "0..*" Department
+User "0..*" -[#1A3596,thickness=2]- "0..*" Department : rattachement >
+User "0..*" -[#1A3596,thickness=2]- "0..*" Site
+User "0..*" -[#1A3596,thickness=2]- "1..*" Role
+Role "0..*" -[#1A3596,thickness=2]- "0..*" Permission
 
 ' =====================================================================
-'  Associations — Diagnostic   (vert accent)
+'  Associations — Diagnostic   (cobalt)
 ' =====================================================================
-Department "0..1" o-[#157F5C,thickness=2]- "0..*" Assessment
-Assessment "1" *-[#157F5C,thickness=2]- "1..*" AssessmentResponse : dimensions notées >
+Department "0..1" o-[#2F5BEA,thickness=2]- "0..*" Assessment
+Assessment "1" *-[#2F5BEA,thickness=2]- "1..*" AssessmentResponse : dimensions notées >
 
 ' =====================================================================
-'  Associations — Referentiel AS-IS   (teal)
+'  Associations — Referentiel AS-IS   (vert)
 ' =====================================================================
-Department "0..1" o-[#1C6B7D,thickness=2]- "0..*" Process
-Application "0..1" o-[#1C6B7D,thickness=2]- "0..*" DataSource : expose >
+Department "0..1" o-[#0A6E5C,thickness=2]- "0..*" Process
+Application "0..1" o-[#0A6E5C,thickness=2]- "0..*" DataSource : expose >
 
 ' =====================================================================
-'  Associations — Opportunites   (vert accent)
+'  Associations — Opportunites   (cobalt)
 ' =====================================================================
-Department "0..1" o-[#157F5C,thickness=2]- "0..*" Opportunity : porte >
-Process "0..1" o-[#157F5C,thickness=2]- "0..*" Opportunity : améliore >
-Opportunity "1" *-[#157F5C,thickness=3]- "1" AIRecommendation : qualifiée par >
-Opportunity "1" o-[#157F5C,thickness=2]- "0..*" KPI : mesurée par >
-Opportunity "0..*" -[#157F5C,thickness=2]- "0..*" Dependency : source / cible >
+Department "0..1" o-[#2F5BEA,thickness=2]- "0..*" Opportunity : porte >
+Process "0..1" o-[#2F5BEA,thickness=2]- "0..*" Opportunity : améliore >
+Opportunity "1" *-[#2F5BEA,thickness=3]- "1" AIRecommendation : qualifiée par >
+Opportunity "1" o-[#2F5BEA,thickness=2]- "0..*" KPI : mesurée par >
+Opportunity "0..*" -[#2F5BEA,thickness=2]- "0..*" Dependency : source / cible >
 
 ' =====================================================================
 '  Associations — Projets   (ambre)
 ' =====================================================================
-Opportunity "1" o-[#A66A16,thickness=3]- "0..1" Project : devient >
-Project "1" *-[#A66A16,thickness=2]- "1..*" Stage : phases >
-Stage "1" o-[#A66A16,thickness=2]- "0..*" Milestone
-Stage "1" o-[#A66A16,thickness=2]- "0..*" Task
-Project "1" *-[#A66A16,thickness=2]- "0..*" Risk
-Project "1" *-[#A66A16,thickness=2]- "0..*" Issue
-Risk "1" *-[#A66A16,thickness=2]- "0..*" Mitigation : plan d'action >
+Opportunity "1" o-[#8A4F00,thickness=3]- "0..1" Project : devient >
+Project "1" *-[#8A4F00,thickness=2]- "1..*" Stage : phases >
+Stage "1" o-[#8A4F00,thickness=2]- "0..*" Milestone
+Stage "1" o-[#8A4F00,thickness=2]- "0..*" Task
+Project "1" *-[#8A4F00,thickness=2]- "0..*" Risk
+Project "1" *-[#8A4F00,thickness=2]- "0..*" Issue
+Risk "1" *-[#8A4F00,thickness=2]- "0..*" Mitigation : plan d'action >
 
 ' =====================================================================
-'  Associations — Valeur   (teal)
+'  Associations — Valeur   (vert)
 ' =====================================================================
-Opportunity "0..1" o-[#1C6B7D,thickness=2]- "0..*" Cost
-Opportunity "0..1" o-[#1C6B7D,thickness=2]- "0..*" Benefit
-KPI "0..1" o-[#1C6B7D,thickness=2]- "0..*" Benefit : adossé à >
-KPI "1" *-[#1C6B7D,thickness=2]- "0..*" Measurement : relevés >
+Opportunity "0..1" o-[#0A6E5C,thickness=2]- "0..*" Cost
+Opportunity "0..1" o-[#0A6E5C,thickness=2]- "0..*" Benefit
+KPI "0..1" o-[#0A6E5C,thickness=2]- "0..*" Benefit : adossé à >
+KPI "1" *-[#0A6E5C,thickness=2]- "0..*" Measurement : relevés >
 
 ' =====================================================================
 '  Associations — Gouvernance   (gris) et audit (rouge)
 ' =====================================================================
-Opportunity "0..1" o-[#5E6F67,thickness=2]- "0..*" Document
-Project "0..1" o-[#5E6F67,thickness=2]- "0..*" Document
-Document "1" *-[#5E6F67,thickness=2]- "1..*" Version : historise >
-Document "0..1" o-[#5E6F67,thickness=2]- "0..*" Approval
-User "0..1" o-[#5E6F67,thickness=2]- "0..*" Approval : décide >
-User "1" o-[#5E6F67,thickness=2]- "0..*" Notification
+Opportunity "0..1" o-[#566176,thickness=2]- "0..*" Document
+Project "0..1" o-[#566176,thickness=2]- "0..*" Document
+Document "1" *-[#566176,thickness=2]- "1..*" Version : historise >
+Document "0..1" o-[#566176,thickness=2]- "0..*" Approval
+User "0..1" o-[#566176,thickness=2]- "0..*" Approval : décide >
+User "0..1" o-[#566176,thickness=2]- "0..*" Document : soumet >
+User "1" o-[#566176,thickness=2]- "0..*" Notification
 
 ' =====================================================================
 '  Notes
@@ -400,11 +419,11 @@ end note
 
 legend bottom
   |= Couleur |= Domaine |
-  | <back:#0F5E44>       </back> | Organisation et droits (M1) |
-  | <back:#157F5C>       </back> | Diagnostic et opportunites (M2 a M7) |
-  | <back:#1C6B7D>       </back> | Referentiel AS-IS et valeur (M6, M10) |
-  | <back:#A66A16>       </back> | Cycle de vie des projets (M9) |
-  | <back:#5E6F67>       </back> | Gouvernance documentaire (M8, M12) |
+  | <back:#1A3596>       </back> | Organisation et droits (M1) |
+  | <back:#2F5BEA>       </back> | Diagnostic et opportunites (M2 a M7) |
+  | <back:#0A6E5C>       </back> | Referentiel AS-IS et valeur (M6, M10) |
+  | <back:#8A4F00>       </back> | Cycle de vie des projets (M9) |
+  | <back:#566176>       </back> | Gouvernance documentaire (M8, M12) |
   <b>*--</b> composition   <b>o--</b> agregation   <b>--</b> association
 endlegend
 

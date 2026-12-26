@@ -1,9 +1,7 @@
 """M1 - Organisation : entreprise, sites, departements."""
 from __future__ import annotations
 
-from typing import List
-
-from sqlalchemy import ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -19,9 +17,11 @@ class Organization(Base, TimestampMixin):
     industry: Mapped[str] = mapped_column(String(120), default="Pharmaceutique")
     country: Mapped[str | None] = mapped_column(String(80))
     description: Mapped[str | None] = mapped_column(Text)
+    #: Pondérations retenues à la dernière priorisation ; vide = pondérations par défaut.
+    scoring_weights: Mapped[dict | None] = mapped_column(JSON)
 
-    sites: Mapped[List["Site"]] = relationship(back_populates="organization", cascade="all, delete-orphan")
-    departments: Mapped[List["Department"]] = relationship(
+    sites: Mapped[list[Site]] = relationship(back_populates="organization", cascade="all, delete-orphan")
+    departments: Mapped[list[Department]] = relationship(
         back_populates="organization", cascade="all, delete-orphan"
     )
 
@@ -40,7 +40,7 @@ class Site(Base, TimestampMixin):
     site_type: Mapped[str | None] = mapped_column(String(80))  # production / R&D / siege / distribution
 
     organization: Mapped[Organization] = relationship(back_populates="sites")
-    departments: Mapped[List["Department"]] = relationship(back_populates="site")
+    departments: Mapped[list[Department]] = relationship(back_populates="site")
 
 
 class Department(Base, TimestampMixin):

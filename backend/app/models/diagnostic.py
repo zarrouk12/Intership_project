@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import List
 
 from sqlalchemy import Boolean, Date, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -32,7 +31,7 @@ class Assessment(Base, TimestampMixin):
     blocking_threshold: Mapped[float] = mapped_column(Float, default=2.5)
     notes: Mapped[str | None] = mapped_column(Text)
 
-    responses: Mapped[List["AssessmentResponse"]] = relationship(
+    responses: Mapped[list[AssessmentResponse]] = relationship(
         back_populates="assessment", cascade="all, delete-orphan", lazy="selectin"
     )
 

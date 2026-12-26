@@ -1,0 +1,193 @@
+/* ----------------------------------------------------------------- onglets */
+.tabs {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+.tab {
+  flex: none;
+  padding: 10px 0;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab[aria-current] {
+  border-color: var(--accent-dark);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.tabs + .section,
+.tab-intro + .split > .section {
+  margin-top: 0;
+}
+
+.tab-intro {
+  margin-bottom: 24px;
+}
+
+/* --------------------------------------------------------- messages, textes */
+.alert,
+.notice-box {
+  padding: 12px 16px;
+  border-radius: var(--r-md);
+}
+
+.alert {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.alert svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.alert-red {
+  background: var(--red-soft);
+  color: #8d1f2e;
+}
+
+.notice-box {
+  margin-bottom: 20px;
+  background: var(--amber-soft);
+}
+
+.notice-box summary {
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.notice-box li {
+  margin-top: 8px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.stack-text > * + * {
+  margin-top: 12px;
+}
+
+.stack-text h3 {
+  margin-top: 20px;
+}
+
+.stack-text h3 + * {
+  margin-top: 4px;
+}
+
+.bullets {
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.bullets li + li {
+  margin-top: 3px;
+}
+
+/* ------------------------------------------------------------- fiche projet */
+.figure-name {
+  margin-top: 2px;
+  font-weight: 500;
+}
+
+.sheet {
+  display: grid;
+  gap: var(--gap);
+  margin-top: var(--gap);
+}
+
+.sheet .section:first-child {
+  margin-top: 0;
+}
+
+.aside-block + .aside-block {
+  margin-top: var(--gap);
+}
+
+.aside-block h2 {
+  margin-bottom: 8px;
+}
+
+/* La décision est la seule action de la page. */
+.committee {
+  border-color: var(--accent);
+}
+
+.committee > .btn,
+.committee > .link {
+  display: inline-flex;
+  margin-top: 14px;
+}
+
+.score-lead strong {
+  font-size: var(--text-40);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+}
+
+.kv b {
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 1100px) {
+  .sheet {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+  }
+
+  .sheet aside {
+    order: 2;
+  }
+}
+
+/* -------------------------------------------------------- diagnostic, valeur */
+.gauge-note {
+  margin: 8px 0 14px;
+  text-align: center;
+}
+
+.scale li {
+  padding: 3px 0;
+  color: var(--muted);
+}
+
+.scale [aria-current] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.dimension {
+  align-items: flex-start;
+}
+
+.dimension .record-progress > span {
+  display: block;
+}
+
+.dimension .record-progress {
+  width: 160px;
+}

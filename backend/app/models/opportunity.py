@@ -1,19 +1,24 @@
 """M3/M4/M6/M7 - Opportunites, recommandation IA et dependances interservices."""
 from __future__ import annotations
 
-from typing import Any, List
+from typing import Any
 
-from sqlalchemy import JSON, Boolean, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
-from app.models.base import Phase, TimestampMixin
+from app.models.base import OpportunityStatus, Phase, TimestampMixin, one_of
 
 
 class Opportunity(Base, TimestampMixin):
     """Une idee/besoin metier qualifie, score et priorise."""
 
     __tablename__ = "opportunity"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "code", name="uq_opportunity_org_code"),
+        one_of("phase", Phase.ALL, "ck_opportunity_phase"),
+        one_of("status", OpportunityStatus.ALL, "ck_opportunity_status"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     organization_id: Mapped[int] = mapped_column(
@@ -83,10 +88,10 @@ class Opportunity(Base, TimestampMixin):
     expected_benefit_eur: Mapped[float] = mapped_column(Float, default=0.0)
     estimated_cost_eur: Mapped[float] = mapped_column(Float, default=0.0)
 
-    recommendation: Mapped["AIRecommendation | None"] = relationship(
+    recommendation: Mapped[AIRecommendation | None] = relationship(
         back_populates="opportunity", cascade="all, delete-orphan", uselist=False, lazy="selectin"
     )
-    project: Mapped["Project | None"] = relationship(  # noqa: F821
+    project: Mapped[Project | None] = relationship(  # noqa: F821
         back_populates="opportunity", uselist=False
     )
 

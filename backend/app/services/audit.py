@@ -6,15 +6,16 @@ ancienne valeur / nouvelle valeur pour les champs reellement modifies.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any, Iterable
+from typing import Any
 
 from sqlalchemy.orm import Session
 
 from app.models.governance import AuditLog
 
-IGNORED_FIELDS = {"created_at", "updated_at", "hashed_password"}
+IGNORED_FIELDS = {"created_at", "updated_at", "hashed_password", "token_version"}
 
 
 def _jsonable(value: Any) -> Any:
@@ -89,6 +90,7 @@ def log_update(
     before: dict[str, Any],
     user: Any | None = None,
     label: str | None = None,
+    ip_address: str | None = None,
 ) -> AuditLog | None:
     """Journalise une mise a jour en ne gardant que le delta reel."""
     after = snapshot(instance)
@@ -104,8 +106,10 @@ def log_update(
         or getattr(instance, "title", None)
         or getattr(instance, "name", None)
         or getattr(instance, "code", None),
-        organization_id=getattr(instance, "organization_id", None),
+        # L'organisation est elle-même un tenant : son identifiant est le sien.
+        organization_id=getattr(instance, "organization_id", None) or getattr(instance, "id", None),
         user=user,
         old_value=old,
         new_value=new,
+        ip_address=ip_address,
     )

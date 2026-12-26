@@ -11,15 +11,15 @@ import pytest
 from app.core.config import settings
 from tests.conftest import API, PASSWORD
 
-
 # ======================================================================================
 # Authentification
 # ======================================================================================
 
 def test_la_connexion_emet_un_jeton(client):
+    """Les clients d'API passent par /auth/token ; l'interface reçoit un cookie."""
     response = client.post(
-        f"{API}/auth/login",
-        json={"email": "marwen.b@medicacom.com", "password": PASSWORD},
+        f"{API}/auth/token",
+        data={"username": "marwen.b@medicacom.com", "password": PASSWORD},
     )
     assert response.status_code == 200
     body = response.json()

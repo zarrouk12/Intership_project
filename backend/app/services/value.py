@@ -1,128 +1,120 @@
-"""M10 - Calcul de la valeur : TCO, gains annuels, ROI, payback, impact P&L.
-
-TCO sur l'horizon retenu = couts non recurrents + (couts recurrents x nombre d'annees).
-Gains annuels nets = somme des benefices annuels ponderes par leur taux de realisation.
-ROI (%) = (gains cumules sur l'horizon - TCO) / TCO x 100.
-Payback (mois) = capex / ((gains annuels - couts recurrents annuels) / 12). On mesure le
-temps de recuperation de l'investissement initial par le gain annuel net d'exploitation :
-faire porter au payback trois annees d'opex qui ne sont pas encore engagees le fausserait.
-"""
+"""M10 - Coûts, gains, mesures et retour sur investissement."""
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Iterable, Sequence
+from typing import Any
+
+from app.domain.value import aggregate_portfolio_value, compute_value, kpi_progress
+from app.models.architecture import KPI
+from app.models.opportunity import Opportunity
+from app.models.project import Project
+from app.models.value import Benefit, Cost, Measurement
+from app.services.context import Context
+from app.services.opportunities import refresh_status
+from app.services.projects import check_parents
 
 
-@dataclass
-class ValueSummary:
-    horizon_years: int
-    tco_eur: float
-    capex_eur: float
-    opex_annual_eur: float
-    annual_benefit_eur: float
-    cumulated_benefit_eur: float
-    net_value_eur: float
-    roi_percent: float
-    payback_months: float | None
-    pnl_breakdown: dict[str, float]
-
-    def as_dict(self) -> dict:
-        return {
-            "horizon_years": self.horizon_years,
-            "tco_eur": round(self.tco_eur, 2),
-            "capex_eur": round(self.capex_eur, 2),
-            "opex_annual_eur": round(self.opex_annual_eur, 2),
-            "annual_benefit_eur": round(self.annual_benefit_eur, 2),
-            "cumulated_benefit_eur": round(self.cumulated_benefit_eur, 2),
-            "net_value_eur": round(self.net_value_eur, 2),
-            "roi_percent": round(self.roi_percent, 1),
-            "payback_months": round(self.payback_months, 1) if self.payback_months is not None else None,
-            "pnl_breakdown": {k: round(v, 2) for k, v in self.pnl_breakdown.items()},
-        }
+def list_lines(ctx: Context, model, opportunity_id: int | None, project_id: int | None) -> list:
+    filters = [
+        c == v for c, v in ((model.opportunity_id, opportunity_id), (model.project_id, project_id)) if v
+    ]
+    return ctx.repo.list(model, *filters, order_by=model.id)
 
 
-def compute_value(
-    costs: Sequence,
-    benefits: Sequence,
-    horizon_years: int = 3,
-) -> ValueSummary:
-    capex = sum(float(c.amount_eur or 0.0) for c in costs if not c.recurring)
-    opex_annual = sum(float(c.amount_eur or 0.0) for c in costs if c.recurring)
-    tco = capex + opex_annual * horizon_years
+def add_line(ctx: Context, model, data: dict[str, Any]) -> Cost | Benefit:
+    check_parents(ctx, data)
+    if data.get("kpi_id") is not None:
+        ctx.repo.get(KPI, data["kpi_id"])
+    line = ctx.create(model, data)
+    if line.opportunity_id:
+        refresh_status(ctx, ctx.repo.get(Opportunity, line.opportunity_id))
+        ctx.db.flush()
+    return line
 
-    annual_benefit = sum(
-        float(b.annual_amount_eur or 0.0) * float(b.realization_rate or 1.0) for b in benefits
+
+def list_measurements(ctx: Context, kpi_id: int | None) -> list[Measurement]:
+    filters = [Measurement.kpi_id == kpi_id] if kpi_id else []
+    return ctx.repo.list(Measurement, *filters, order_by=(Measurement.measured_on, Measurement.id))
+
+
+def add_measurement(ctx: Context, data: dict[str, Any]) -> Measurement:
+    kpi = ctx.repo.get_for_write(KPI, data["kpi_id"])
+    if data.get("project_id") is not None:
+        ctx.repo.get_for_write(Project, data["project_id"])
+    measurement = ctx.create(Measurement, data, audit=False)
+    # Un relevé antidaté complète l'historique sans écraser la valeur courante.
+    latest = max(list_measurements(ctx, kpi.id), key=lambda m: (m.measured_on, m.id))
+    kpi.current_value = latest.value
+    ctx.db.flush()
+    ctx.log(
+        "measure",
+        kpi,
+        new_value={"value": data["value"], "measured_on": data["measured_on"].isoformat()},
     )
-    cumulated = annual_benefit * horizon_years
-    net = cumulated - tco
-    roi = (net / tco * 100.0) if tco > 0 else 0.0
+    return measurement
 
-    payback: float | None = None
-    net_annual = annual_benefit - opex_annual
-    if net_annual > 0 and capex > 0:
-        payback = capex / (net_annual / 12.0)
 
-    pnl: dict[str, float] = {}
-    for b in benefits:
-        line = b.pnl_line or "autre"
-        pnl[line] = pnl.get(line, 0.0) + float(b.annual_amount_eur or 0.0) * float(
-            b.realization_rate or 1.0
+def business_case(ctx: Context, opportunity_id: int, horizon_years: int) -> dict:
+    ctx.repo.get(Opportunity, opportunity_id)
+    costs = list_lines(ctx, Cost, opportunity_id, None)
+    benefits = list_lines(ctx, Benefit, opportunity_id, None)
+    return {**compute_value(costs, benefits, horizon_years).as_dict(), "costs": costs, "benefits": benefits}
+
+
+def portfolio(ctx: Context, horizon_years: int = 3) -> dict:
+    return aggregate_portfolio_value(ctx.repo.value_by_opportunity(horizon_years).values())
+
+
+def kpis(ctx: Context) -> list[dict]:
+    """KPI du périmètre, avec leurs relevés du plus ancien au plus récent."""
+    history: dict[int, list[dict]] = {}
+    for m in list_measurements(ctx, None):
+        history.setdefault(m.kpi_id, []).append({"date": m.measured_on.isoformat(), "value": m.value})
+    return [{**kpi_progress(k), "history": history.get(k.id, [])} for k in ctx.repo.list(KPI, order_by=KPI.id)]
+
+
+def by_department(ctx: Context, summaries: dict) -> list[dict]:
+    departments: dict[str, list] = {}
+    for row in ctx.repo.rows():
+        if row.id in summaries:
+            departments.setdefault(row.department_name or "Non affecté", []).append(summaries[row.id])
+    result = []
+    for name, items in departments.items():
+        total = aggregate_portfolio_value(items)
+        result.append(
+            {
+                "department": name,
+                "tco_eur": round(total["tco_eur"]),
+                "annual_benefit_eur": round(total["annual_benefit_eur"]),
+                "cumulated_benefit_eur": round(total["cumulated_benefit_eur"]),
+                "count": total["projects"],
+                "roi_percent": total["roi_percent"],
+            }
         )
-
-    return ValueSummary(
-        horizon_years=horizon_years,
-        tco_eur=tco,
-        capex_eur=capex,
-        opex_annual_eur=opex_annual,
-        annual_benefit_eur=annual_benefit,
-        cumulated_benefit_eur=cumulated,
-        net_value_eur=net,
-        roi_percent=roi,
-        payback_months=payback,
-        pnl_breakdown=pnl,
-    )
+    return sorted(result, key=lambda d: -d["annual_benefit_eur"])
 
 
-def kpi_progress(kpi) -> dict:
-    """Taux d'atteinte d'un KPI entre sa baseline et sa cible."""
-    baseline = kpi.baseline_value
-    target = kpi.target_value
-    current = kpi.current_value if kpi.current_value is not None else baseline
-    progress = None
-    if baseline is not None and target is not None and baseline != target and current is not None:
-        progress = (current - baseline) / (target - baseline) * 100.0
-        progress = max(0.0, min(150.0, progress))
+def dashboard(ctx: Context, horizon_years: int) -> dict:
+    summaries = ctx.repo.value_by_opportunity(horizon_years)
+    ranking: list[dict] = []
+    for row in ctx.repo.rows():
+        summary = summaries.get(row.id)
+        if summary is None:
+            continue
+        ranking.append(
+            {
+                "id": row.id,
+                "code": row.code,
+                "title": row.title,
+                "department_name": row.department_name,
+                "tco_eur": round(summary.tco_eur),
+                "annual_benefit_eur": round(summary.annual_benefit_eur),
+                "roi_percent": round(summary.roi_percent, 1),
+                "payback_months": round(summary.payback_months, 1) if summary.payback_months else None,
+            }
+        )
     return {
-        "id": kpi.id,
-        "code": kpi.code,
-        "name": kpi.name,
-        "unit": kpi.unit,
-        "direction": kpi.direction,
-        "baseline_value": baseline,
-        "target_value": target,
-        "current_value": current,
-        "baseline_label": kpi.baseline_label,
-        "target_label": kpi.target_label,
-        "progress_percent": round(progress, 1) if progress is not None else None,
-        "opportunity_id": kpi.opportunity_id,
-    }
-
-
-def aggregate_portfolio_value(summaries: Iterable[ValueSummary]) -> dict:
-    """Consolide plusieurs business cases en une vue portefeuille."""
-    items = list(summaries)
-    tco = sum(s.tco_eur for s in items)
-    benefit = sum(s.annual_benefit_eur for s in items)
-    cumulated = sum(s.cumulated_benefit_eur for s in items)
-    net = cumulated - tco
-    roi = (net / tco * 100.0) if tco > 0 else 0.0
-    paybacks = [s.payback_months for s in items if s.payback_months is not None]
-    return {
-        "projects": len(items),
-        "tco_eur": round(tco, 2),
-        "annual_benefit_eur": round(benefit, 2),
-        "cumulated_benefit_eur": round(cumulated, 2),
-        "net_value_eur": round(net, 2),
-        "roi_percent": round(roi, 1),
-        "average_payback_months": round(sum(paybacks) / len(paybacks), 1) if paybacks else None,
+        "portfolio": aggregate_portfolio_value(summaries.values()),
+        "kpis": [k for k in kpis(ctx) if k["baseline_value"] is not None],
+        "by_department": by_department(ctx, summaries),
+        "roi_ranking": sorted(ranking, key=lambda r: -r["roi_percent"])[:12],
     }

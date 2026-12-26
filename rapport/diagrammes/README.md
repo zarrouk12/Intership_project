@@ -5,10 +5,10 @@ en **version détaillée** (pour justifier un point précis si le jury creuse).
 
 | Fichier | Contenu | Quand l'utiliser |
 |---|---|---|
-| [diagramme-classes.puml](diagramme-classes.puml) | 30 entités, 5 attributs en moyenne, 27 associations colorées | **Par défaut** — c'est celui à projeter |
-| [diagramme-classes-detaille.puml](diagramme-classes-detaille.puml) | 34 classes (dont les 4 tables d'association), tous les attributs, toutes les clés étrangères | En annexe, ou si on vous demande une colonne précise |
-| [diagramme-cas-utilisation.puml](diagramme-cas-utilisation.puml) | 9 acteurs, 24 cas d'utilisation, 7 étapes du parcours | **Par défaut** |
-| [diagramme-cas-utilisation-detaille.puml](diagramme-cas-utilisation-detaille.puml) | 12 acteurs, 48 cas d'utilisation, 11 modules | Si on vous interroge sur un module précis |
+| [diagramme-classes.puml](diagramme-classes.puml) | 32 entités, associations colorées | **Par défaut** — c'est celui à projeter |
+| [diagramme-classes-detaille.puml](diagramme-classes-detaille.puml) | 36 classes (dont les 4 tables d'association), tous les attributs, toutes les clés étrangères | En annexe, ou si on vous demande une colonne précise |
+| [diagramme-cas-utilisation.puml](diagramme-cas-utilisation.puml) | 9 acteurs, 27 cas d'utilisation, 7 étapes du parcours | **Par défaut** |
+| [diagramme-cas-utilisation-detaille.puml](diagramme-cas-utilisation-detaille.puml) | 12 acteurs, 50 cas d'utilisation, 11 modules | Si on vous interroge sur un module précis |
 
 Les quatre sont dérivés du code réel : attributs issus de `backend/app/models/`,
 acteurs issus des 11 rôles de `backend/app/core/rbac.py`, cas d'utilisation
@@ -27,7 +27,7 @@ correspondant à des endpoints ou des écrans qui existent.
    User, Role). Les 8 autres liens `Organization → …` ne disaient rien que la note ne
    dise mieux : *toute table métier porte `organization_id`*.
 
-**Diagramme de cas d'utilisation.** 48 cas ramenés à 24, regroupés par étape du parcours
+**Diagramme de cas d'utilisation.** 50 cas ramenés à 27, regroupés par étape du parcours
 plutôt que par module, et 11 acteurs ramenés à 9 : DSI et Data Office sont fusionnés en
 un acteur, et l'Administrateur Medicacom est renvoyé en légende parce qu'il porte les
 41 permissions et aurait été relié à tout.
@@ -39,12 +39,12 @@ les deux relations structurantes) :
 
 | Couleur | Diagramme de classes | Diagramme de cas d'utilisation |
 |---|---|---|
-| Vert foncé `#0F5E44` | Organisation et droits (M1) | Administrateur entreprise |
-| Vert `#157F5C` | Diagnostic et opportunités (M2–M7) | Responsable de département |
-| Teal `#1C6B7D` | Référentiel AS-IS et valeur (M6, M10) | DSI / Data Office |
-| Ambre `#A66A16` | Cycle de vie des projets (M9) | Direction Générale |
-| Gris `#5E6F67` | Gouvernance documentaire (M8, M12) | — |
-| Rouge `#B23A3A` | — | Auditeur, en **pointillés** (lecture seule) |
+| Bleu foncé `#1A3596` | Organisation et droits (M1) | Administrateur entreprise |
+| Cobalt `#2F5BEA` | Diagnostic et opportunités (M2–M7) | Responsable de département |
+| Vert `#0A6E5C` | Référentiel AS-IS et valeur (M6, M10) | DSI / Data Office |
+| Ambre `#8A4F00` | Cycle de vie des projets (M9) | Direction Générale |
+| Gris `#566176` | Gouvernance documentaire (M8, M12) | — |
+| Rouge `#BF2B3D` | — | Auditeur, en **pointillés** (lecture seule) |
 
 Une légende est intégrée en bas de chaque diagramme : pas besoin de se souvenir du code
 couleur pendant la soutenance.

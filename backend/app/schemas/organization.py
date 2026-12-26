@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
-from app.schemas.common import ORMModel
+from app.schemas.common import Code, Name, ORMModel, StrictModel
 
 
 class OrganizationOut(ORMModel):
@@ -15,8 +15,8 @@ class OrganizationOut(ORMModel):
     description: str | None = None
 
 
-class OrganizationUpdate(BaseModel):
-    name: str | None = None
+class OrganizationUpdate(StrictModel):
+    name: Name | None = None
     industry: str | None = None
     country: str | None = None
     description: str | None = None
@@ -30,12 +30,13 @@ class SiteBase(BaseModel):
     site_type: str | None = None
 
 
-class SiteCreate(SiteBase):
-    pass
+class SiteCreate(SiteBase, StrictModel):
+    name: Name
+    code: Code
 
 
-class SiteUpdate(BaseModel):
-    name: str | None = None
+class SiteUpdate(StrictModel):
+    name: Name | None = None
     city: str | None = None
     country: str | None = None
     site_type: str | None = None
@@ -55,12 +56,13 @@ class DepartmentBase(BaseModel):
     site_id: int | None = None
 
 
-class DepartmentCreate(DepartmentBase):
-    pass
+class DepartmentCreate(DepartmentBase, StrictModel):
+    name: Name
+    code: Code
 
 
-class DepartmentUpdate(BaseModel):
-    name: str | None = None
+class DepartmentUpdate(StrictModel):
+    name: Name | None = None
     family: str | None = None
     head_name: str | None = None
     description: str | None = None

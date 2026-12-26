@@ -6,10 +6,10 @@
 
 \section{Stratégie de validation}
 
-La validation s'appuie sur trois niveaux, choisis en fonction de ce qu'il s'agit de
+La validation s'appuie sur quatre niveaux, choisis en fonction de ce qu'il s'agit de
 prouver.
 
-\textbf{Les services métier se testent sans serveur.} Les formules de readiness, de
+\textbf{Les règles métier se testent sans serveur.} Les formules de readiness, de
 qualification, de priorisation et de valorisation sont des fonctions sans effet de bord.
 Elles se vérifient par comparaison de valeurs exactes, sans base de données ni requête
 HTTP.
@@ -20,36 +20,57 @@ jeton pour un rôle donné, appellent l'endpoint directement et vérifient le co
 retour. C'est la seule manière de garantir qu'un utilisateur qui contourne l'interface
 se heurte bien au serveur.
 
-\textbf{Les parcours d'écran se vérifient dans un navigateur réel.} Les enchaînements
-d'interface — connexion selon le rôle, ouverture des panneaux latéraux, recalcul de la
-priorisation, export CSV — ont été exécutés dans un navigateur automatisé, avec capture
-à chaque étape.
+\textbf{Les parcours se rejouent dans un navigateur réel.} Quatorze scénarios Playwright
+pilotent l'interface contre une vraie API et une vraie base, comme le ferait un
+utilisateur.
+
+\textbf{L'architecture se teste aussi.} Des tests relisent le code lui-même et refusent un
+import interdit ou une route sans protection.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.95, transform shape]
+  \node[blocsombre, text width=4.4cm] (e) at (0,2.7) {\textbf{14 parcours}\\\scriptsize navigateur, API et base};
+  \node[bloc, draw=medicaAccent, fill=medicaSoft, text width=8.2cm] (a) at (0,1.35) {\textbf{Tests de l'API}\\\scriptsize droits, périmètre, sécurité, circuit de décision};
+  \node[bloc, draw=medicaTeal, text width=12cm] (u) at (0,0) {\textbf{Tests des règles et de la structure}\\\scriptsize calculs exacts, couches respectées, aucune route sans contrôle};
+  \draw[decorate, decoration={brace, amplitude=5pt, mirror}, draw=medicaMuted] (6.6,-0.5) -- node[right=7pt, font=\scriptsize, align=left] {216 tests\\pytest} (6.6,1.9);
+\end{tikzpicture}
+\caption{Les niveaux de tests}
+\label{fig:pyramide}
+\end{figure}
 
 \section{Composition de la suite automatisée}
 
-La suite compte \textbf{112~tests} répartis en sept fichiers.
+La suite du backend compte \textbf{216~tests} répartis en onze fichiers.
 
 \begin{table}[H]
 \centering
 \caption{Répartition de la suite de tests}
 \label{tab:repartition-tests}
 \small
-\begin{tabular}{@{}L{5.2cm} C{1.6cm} L{7.2cm}@{}}
+\begin{tabular}{@{}L{6cm} C{1.6cm} L{6.6cm}@{}}
 \toprule
 \textbf{Fichier} & \textbf{Tests} & \textbf{Objet} \\
 \midrule
+\code{test\_security\_regressions.py} & 46 & Failles trouvées en revue, puis corrigées \\
 \code{test\_permissions.py}        & 40 & Comportement de chacun des 11 rôles \\
-\code{test\_login.py}              & 19 & Authentification et aide de développement \\
+\code{test\_architecture.py}       & 35 & Respect des couches, fichier par fichier \\
+\code{test\_login.py}              & 19 & Authentification et mode démonstration \\
+\code{test\_diagnostic.py}         & 15 & Sémantique du readiness \\
 \code{test\_opportunities.py}      & 15 & Cycle de vie, qualification, priorisation \\
+\code{test\_workflow.py}           & 15 & Comité, projets et gates \\
 \code{test\_tenant\_isolation.py}  & 13 & Étanchéité entre organisations \\
-\code{test\_diagnostic.py}         & 11 & Sémantique du readiness \\
-\code{test\_scope.py}              & 10 & Bornage par département \\
-\code{test\_endpoint\_protection.py}&  4 & Garde-fous structurels sur l'API \\
+\code{test\_scope.py}              & 10 & Bornage par département et par site \\
+\code{test\_chart\_data.py}        &  4 & Données servies aux graphiques \\
+\code{test\_endpoint\_protection.py}&  4 & Aucune route sans contrôle \\
 \midrule
-\textbf{Total}                     & \textbf{112} & \\
+\textbf{Total}                     & \textbf{216} & \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+Les tests disposent de leur propre base, recréée par les migrations puis ensemencée. Ils
+ne touchent jamais à celle du développement.
 
 \section{Résultats}
 
@@ -62,18 +83,21 @@ La suite compte \textbf{112~tests} répartis en sept fichiers.
 \toprule
 \textbf{Vérification} & \textbf{Objectif} & \textbf{Résultat} \\
 \midrule
-Suite backend complète & 112 tests & \fait \ 112 réussis \\
-Durée d'exécution & Boucle de retour courte & 12,15 s \\
-Typage du frontend & \code{tsc --noEmit} sans erreur & \fait \ aucune erreur \\
+Suite backend & 216 tests & 216 réussis \\
+Parcours dans le navigateur & 14 scénarios & 14 réussis \\
+Style et typage du frontend & \code{eslint} et \code{tsc} & aucune erreur \\
+Audit des dépendances JavaScript & \code{npm audit} & aucune alerte \\
+Construction des images Docker & Images et installation & réussie \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+\Needspace{14\baselineskip}
 \section{Détail des vérifications}
 
 \subsection{Sémantique du readiness}
 
-\begin{longtable}{@{}L{7.4cm} L{5.2cm} C{1.5cm}@{}}
+\begin{longtable}{@{}L{6.6cm} L{5.2cm} C{1.8cm}@{}}
 \caption{Tests du calcul de readiness}
 \label{tab:tests-readiness}\\
 \toprule
@@ -110,7 +134,7 @@ Quarante tests vérifient que chaque rôle fait ce qu'il doit faire \emph{et} é
 ce qu'il ne doit pas faire. La seconde moitié est la plus importante : elle constitue la
 preuve que les permissions sont réellement discriminantes.
 
-\begin{longtable}{@{}L{7.4cm} L{5.2cm} C{1.5cm}@{}}
+\begin{longtable}{@{}L{6.6cm} L{5.2cm} C{1.8cm}@{}}
 \caption{Extraits des tests d'autorisation}
 \label{tab:tests-permissions}\\
 \toprule
@@ -138,11 +162,11 @@ La Direction ne crée pas d'utilisateur
 Finance ne modifie pas la recommandation, ne pilote pas les projets
 & Séparation des responsabilités & OK \\
 L'AI Lead requalifie une opportunité, n'administre pas les comptes
-& \code{recommendation.override} est exclusive à ce rôle & OK \\
+& \code{recommendation.override} n'est donnée à aucun autre rôle métier & OK \\
 Le Data Office ne gère pas le référentiel applicatif
 & Data et architecture sont deux périmètres distincts & OK \\
 Le PMO ne valide pas les bénéfices financiers
-& La validation financière reste chez Finance et la Direction & OK \\
+& Piloter un projet n'est pas en valider les gains & OK \\
 L'auditeur ne peut rien écrire, modifier ni supprimer
 & Lecture seule effective sur tous les modules & OK \\
 Le contributeur ne voit ni le portefeuille consolidé ni les données financières
@@ -151,7 +175,7 @@ Le contributeur ne voit ni le portefeuille consolidé ni les données financièr
 
 \subsection{Périmètre et étanchéité}
 
-Dix tests couvrent le bornage par département et treize l'étanchéité entre
+Dix tests couvrent le bornage par département et par site, et treize l'étanchéité entre
 organisations. Ces derniers construisent une seconde organisation complète, avec ses
 propres utilisateurs et rôles, et vérifient qu'aucune lecture, écriture, suppression,
 affectation de département, attribution de rôle ni entrée d'audit ne traverse la
@@ -182,42 +206,103 @@ transformé une annotation de périmètre en paramètre de requête : FastAPI r�
 avec un message obscur, et surtout le contrôle de périmètre n'était plus appliqué. Le
 test rend cette classe d'erreur impossible à réintroduire sans être détectée.
 
-\section{Vérification des interfaces}
+\subsection{Régressions de sécurité}
 
-Les parcours suivants ont été exécutés dans un navigateur automatisé, avec capture à
-chaque étape.
+Chaque faille trouvée pendant la revue a son test, écrit \emph{avant} la correction et
+constaté en échec. Quelques exemples, parmi les 46~cas.
+
+\begin{longtable}{@{}L{6.6cm} L{5.2cm} C{1.8cm}@{}}
+\caption{Extraits des tests de régression de sécurité}
+\label{tab:tests-securite}\\
+\toprule
+\textbf{Test} & \textbf{Ce qu'il garantit} & \textbf{Résultat} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Test} & \textbf{Ce qu'il garantit} & \textbf{Résultat} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Un administrateur d'entreprise ne touche pas au superutilisateur
+& Pas de prise de contrôle de la plateforme & OK \\
+Nul ne modifie un rôle qu'il porte
+& Pas d'élévation de ses propres droits & OK \\
+La fiche d'un autre département est introuvable
+& Aucune route n'oublie le périmètre & OK \\
+Le chiffrage est retiré sans droit financier
+& Versions enregistrées et impression comprises & OK \\
+On ne s'auto-approuve pas
+& Le statut ne se fixe que par le comité & OK \\
+L'export échappe les saisies
+& Un texte saisi ne devient jamais un script & OK \\
+Une écriture par cookie exige l'en-tête anti-CSRF
+& Un autre site ne peut pas agir à la place de l'utilisateur & OK \\
+Changer de mot de passe révoque les autres sessions
+& Une session volée ne survit pas & OK \\
+Les échecs répétés sont freinés et tracés
+& Limite à cinq tentatives & OK \\
+La production refuse une clé faible
+& Pas de mise en service avec une clé connue & OK \\
+\end{longtable}
+
+\subsection{Circuit de décision}
+
+Quinze tests suivent un dossier de la soumission à la production. Ils vérifient qu'une
+version est bien figée, qu'une décision négative exige un motif, qu'un refus est définitif,
+qu'aucun projet ne s'ouvre sans accord et qu'une gate fait avancer ensemble le projet et
+son opportunité.
+
+\section{Parcours dans le navigateur}
 
 \begin{table}[H]
 \centering
-\caption{Parcours d'interface vérifiés}
+\caption{Scénarios de bout en bout}
 \label{tab:tests-ui}
 \small
-\begin{tabular}{@{}L{5.6cm} L{6.4cm} C{1.8cm}@{}}
+\begin{tabular}{@{}L{4.2cm} C{1.9cm} L{5.8cm} C{1.8cm}@{}}
 \toprule
-\textbf{Parcours} & \textbf{Attendu} & \textbf{Résultat} \\
+\textbf{Thème} & \textbf{Scénarios} & \textbf{Ce qui est joué} & \textbf{Résultat} \\
 \midrule
-Connexion par rôle
-& Chaque rôle atterrit sur son écran d'accueil pertinent & OK \\
-Navigation latérale
-& Le menu ne contient que les écrans accessibles & OK \\
-Panneau de diagnostic
-& La saisie recalcule score, moyennes et complétion & OK \\
-Recalcul de la priorisation
-& Les curseurs modifient réellement le classement & OK \\
-Création d'opportunité
-& La qualification est déclenchée à l'enregistrement & OK \\
-Export CSV du diagnostic
-& Fichier téléchargé, accents corrects, résumé inclus & OK \\
-Affichage mobile
-& Aucun débordement horizontal jusqu'à 390~px & OK \\
+Connexion & 6
+& Accès, erreurs, déconnexion et limitation des tentatives & OK \\
+Circuit du comité & 2
+& Du dépôt d'une idée à l'ouverture de son projet, et le renvoi en révision & OK \\
+Limites d'accès & 6
+& Ce que chaque profil voit, et ce qui lui reste fermé & OK \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\section{Jeu de démonstration}
+Un test qui passe ne prouve pas qu'il saurait échouer. Neuf protections ont donc été
+retirées du code, une par une : à chaque fois, le scénario correspondant est passé au
+rouge. Les protections ont ensuite été remises en place.
 
-Les tests s'appuient sur des données créées à la volée ; la démonstration s'appuie sur
-un jeu ensemencé, calibré pour être crédible et cohérent avec les maquettes.
+\section{Intégration continue}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.92, transform shape]
+  \node[blocsombre, text width=2.4cm] (p) at (0,0) {Modification proposée};
+  \foreach \t/\s [count=\i] in {Backend/{style, 216 tests}, Frontend/{style, types, construction}, Parcours/{14 scénarios}, Audit/{dépendances vulnérables}, Docker/{images et installation}}
+    { \node[bloc, draw=medicaAccent, text width=5.2cm, minimum height=0.85cm] (j\i) at (6,{2.7-(\i-1)*1.35}) {\textbf{\t}\\\scriptsize \s};
+      \draw[flecheaccent] (p.east) -- (j\i.west); }
+  \node[blocaccent, text width=2.4cm] (ok) at (12,0) {Relecture possible};
+  \foreach \i in {1,...,5} \draw[fleche] (j\i.east) -- (ok.west);
+\end{tikzpicture}
+\caption{Contrôles automatiques à chaque modification}
+\label{fig:ci}
+\end{figure}
+
+Ces cinq contrôles sont décrits dans un fichier GitHub Actions. Ils
+s'exécutent à chaque proposition de modification et à chaque arrivée sur la branche
+principale. Tous les cinq ont réussi sur GitHub, contrôle Docker compris.
+
+\section{Jeu de démonstration}
+\label{sec:jeu-demo}
+
+La démonstration s'appuie sur un jeu ensemencé, calibré pour être crédible et cohérent
+avec les maquettes. Les tests partent du même jeu, dans une base à part.
 
 \begin{table}[H]
 \centering
@@ -232,10 +317,14 @@ Organisation & 1 & Laboratoire pharmaceutique \\
 Sites & 4 & Tunis, Lyon, Casablanca, Paris \\
 Départements & 8 & Du Commercial aux Affaires réglementaires \\
 Utilisateurs & 13 & Au moins un par rôle fonctionnel \\
-Réponses de diagnostic & 16 & Deux axes, avec preuves et confiances \\
+Dimensions de diagnostic & 16 & Dont 14 évaluées, avec preuves et confiances \\
 Opportunités & 18 & Toutes qualifiées et scorées \\
 Projets & 13 & Répartis sur les cinq phases \\
-Entrées d'audit & 440 au seed & Volume qui croît ensuite à chaque écriture \\
+Risques & 12 & Dont 3 critiques \\
+Processus & 9 & Dont 5 en périmètre GxP \\
+Applications et sources & 8 et 11 & Référentiel de l'existant \\
+Indicateurs métier & 12 & Avec référence, cible et mesures \\
+Entrées d'audit & 0 & Le journal se remplit à l'usage \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -251,9 +340,9 @@ démonstration dont les chiffres ne tiennent pas ensemble se voit immédiatement
 
 \begin{remarque}[Sur les comptes de démonstration]
 Le mot de passe commun aux comptes du seed n'est pas écrit dans le code de l'interface.
-Il est lu d'une variable d'environnement et n'est publié que par un endpoint d'aide qui
-répond 404 dès que l'environnement n'est pas déclaré comme développement. Ces comptes
-restent strictement destinés au développement et à la démonstration.
+Il est lu d'une variable d'environnement et n'est publié que par un endpoint d'aide, qui
+répond 404 sauf en développement avec le mode démonstration activé. Ces comptes restent
+strictement destinés au développement et à la démonstration.
 \end{remarque}
 
 \section{Difficultés rencontrées}
@@ -292,8 +381,17 @@ désormais qu'aucune dépendance ne peut subir ce sort sans être détectée.
 pondérations modifiées en base, ce qui faussait le test de priorisation exécuté ensuite.
 Le montage de test rétablit désormais les pondérations par défaut avant et après.
 
+\textbf{Des tests verts masquaient des failles.} La première suite passait entièrement,
+alors qu'un administrateur d'entreprise pouvait prendre le contrôle de la plateforme et
+qu'un dossier pouvait être déclaré approuvé sans comité. Ces tests vérifiaient l'usage
+prévu, pas le détournement. La revue a donc été menée en cherchant à contourner chaque
+règle, et chaque contournement trouvé est devenu un test.
+
+\textbf{Oublier un filtre était trop facile.} Chaque route appliquait elle-même le
+périmètre, et quelques-unes l'oubliaient. Corriger ces routes n'aurait réglé que les cas
+connus. Le filtrage a été déplacé dans la couche d'accès aux données, qui l'applique
+d'office.
+
 \textbf{Le développement sous Windows a posé ses propres questions.} La documentation
-d'installation décrivait l'activation d'environnement virtuel en syntaxe POSIX, ce qui
-produisait une erreur sous PowerShell. Les deux fichiers de documentation donnent
-désormais la commande adaptée à chaque terminal, avec une note sur la politique
-d'exécution.
+donnait l'activation de l'environnement virtuel en syntaxe POSIX, qui échoue sous
+PowerShell. Elle indique désormais la commande adaptée à chaque terminal.

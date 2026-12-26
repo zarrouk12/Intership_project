@@ -19,18 +19,20 @@ from app.main import app
 OUVERTS = {
     ("POST", "/api/v1/auth/login"),
     ("POST", "/api/v1/auth/token"),
+    ("POST", "/api/v1/auth/logout"),
     ("GET", "/api/v1/auth/demo-accounts"),
     ("GET", "/api/v1/auth/me"),
     ("POST", "/api/v1/auth/password"),
     ("GET", "/api/v1/org/scope"),
     ("GET", "/api/v1/admin/notifications"),
+    ("POST", "/api/v1/admin/notifications/read"),
     ("POST", "/api/v1/admin/notifications/{notification_id}/read"),
     ("GET", "/health"),
     ("GET", "/"),
 }
 
 #: Noms reserves aux dependances : jamais un parametre de requete.
-NOMS_DE_DEPENDANCE = {"db", "scope", "current_user", "tenant_id", "ip"}
+NOMS_DE_DEPENDANCE = {"db", "scope", "current_user", "ctx", "ip"}
 
 
 def _routes() -> list[tuple[str, APIRoute]]:

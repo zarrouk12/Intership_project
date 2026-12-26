@@ -2,15 +2,36 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import AfterValidator, BaseModel, EmailStr, Field
 
-from app.schemas.common import ORMModel
+from app.core.rbac import ScopeLevel
+from app.core.security import MAX_PASSWORD_BYTES
+from app.schemas.common import Name, ORMModel, StrictModel
+
+MIN_PASSWORD_LENGTH = 12
+
+
+def _fits_bcrypt(value: str) -> str:
+    if len(value.encode()) > MAX_PASSWORD_BYTES:
+        raise ValueError(f"Le mot de passe ne peut pas dépasser {MAX_PASSWORD_BYTES} octets.")
+    return value
+
+
+NewPassword = Annotated[str, Field(min_length=MIN_PASSWORD_LENGTH), AfterValidator(_fits_bcrypt)]
+Level = Literal[tuple(ScopeLevel.ORDER)]
 
 
 class LoginRequest(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=4)
+    password: str = Field(min_length=1, max_length=1024)
+
+
+class SessionOut(BaseModel):
+    """Ouverture de session : le jeton voyage dans le cookie, jamais dans le corps."""
+
+    expires_in: int
 
 
 class Token(BaseModel):
@@ -53,18 +74,18 @@ class RoleSummary(ORMModel):
     user_count: int = 0
 
 
-class RoleCreate(BaseModel):
+class RoleCreate(StrictModel):
     code: str = Field(min_length=2, max_length=60, pattern=r"^[a-z0-9_]+$")
-    label: str
+    label: Name
     description: str | None = None
-    scope_level: str = "organization"
+    scope_level: Level = "organization"
     permission_codes: list[str] = []
 
 
-class RoleUpdate(BaseModel):
-    label: str | None = None
+class RoleUpdate(StrictModel):
+    label: Name | None = None
     description: str | None = None
-    scope_level: str | None = None
+    scope_level: Level | None = None
     permission_codes: list[str] | None = None
 
 
@@ -141,10 +162,10 @@ class MeOut(BaseModel):
     scope: ScopeOut
 
 
-class UserCreate(BaseModel):
+class UserCreate(StrictModel):
     email: EmailStr
-    full_name: str
-    password: str = Field(min_length=8)
+    full_name: Name
+    password: NewPassword
     job_title: str | None = None
     department_id: int | None = None
     department_ids: list[int] = []
@@ -152,14 +173,14 @@ class UserCreate(BaseModel):
     role_codes: list[str] = []
 
 
-class UserUpdate(BaseModel):
-    full_name: str | None = None
+class UserUpdate(StrictModel):
+    full_name: Name | None = None
     job_title: str | None = None
     department_id: int | None = None
     department_ids: list[int] | None = None
     site_ids: list[int] | None = None
     is_active: bool | None = None
-    password: str | None = Field(default=None, min_length=8)
+    password: NewPassword | None = None
     role_codes: list[str] | None = None
 
 
@@ -181,6 +202,6 @@ class DemoAccountsOut(BaseModel):
     accounts: list[DemoAccount]
 
 
-class PasswordChange(BaseModel):
-    current_password: str
-    new_password: str = Field(min_length=8)
+class PasswordChange(StrictModel):
+    current_password: str = Field(max_length=1024)
+    new_password: NewPassword

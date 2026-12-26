@@ -45,7 +45,7 @@ Trois sous-questions en découlent :
 
 \begin{enumerate}
   \item Comment qualifier objectivement le type de solution adapté à un besoin, sans
-    céder à l'effet de mode qui pousse à répondre « IA » à toute question ?
+    céder à l'effet de mode qui pousse à répondre «~IA~» à toute question ?
   \item Comment comparer des opportunités issues de départements différents sur une
     grille commune, tout en laissant les pondérations ajustables selon la stratégie du
     moment ?
@@ -79,7 +79,8 @@ Trois sous-questions en découlent :
   \item Détecter les doublons et les synergies entre opportunités de départements
     différents.
   \item Générer une fiche projet versionnée et soumise à décision de comité.
-  \item Suivre le cycle de vie par phases avec gates de passage.
+  \item N'ouvrir un projet qu'après l'accord du comité, puis suivre son cycle de vie par
+    phases, avec des gates de passage.
   \item Calculer TCO, gains annuels, ROI et délai de retour, au projet et au
     portefeuille.
   \item Journaliser toute modification significative de façon immuable.
@@ -92,7 +93,7 @@ tableau~\ref{tab:modules} en donne l'état réel dans l'application livrée. Cet
 été établi en inspectant le code : routers FastAPI, services métier, écrans React et
 suite de tests.
 
-\begin{longtable}{@{}L{1.1cm} L{6.6cm} L{2.6cm} L{4.2cm}@{}}
+\begin{longtable}{@{}L{0.9cm} L{4.4cm} L{2.45cm} L{6.15cm}@{}}
 \caption{État d'implémentation des douze modules fonctionnels}
 \label{tab:modules}\\
 \toprule
@@ -118,15 +119,15 @@ M2 & Diagnostic AS-IS inspiré de TOGAF : campagnes et réponses pondérées
 
 M3 & Expression des besoins : questionnaire commun et volet départemental
    & \fait
-   & \code{services/questionnaire.py}, 5 sections communes et 7 volets métier \\
+   & \code{domain/questionnaire.py}, 5 sections communes et 7 volets métier \\
 
 M4 & Qualification du type de solution
    & \fait
-   & \code{services/recommendation.py}, 8 types, 39 règles pondérées \\
+   & \code{domain/recommendation.py}, 8 types, 39 règles pondérées \\
 
 M5 & Readiness : score sur 100, dimensions bloquantes
    & \fait
-   & \code{services/readiness.py}, distinction bloquante / vigilance / à instruire \\
+   & \code{domain/readiness.py}, distinction bloquante / vigilance / à instruire \\
 
 M6 & Croisements interservices : processus, applications, données, dépendances,
      doublons
@@ -135,53 +136,46 @@ M6 & Croisements interservices : processus, applications, données, dépendances
 
 M7 & Priorisation du portefeuille, pondérations paramétrables
    & \fait
-   & \code{services/scoring.py}, panneau de repriorisation avec curseurs \\
+   & \code{domain/scoring.py}, panneau de repriorisation avec curseurs \\
 
 M8 & Fiche projet : génération, versions, validation, export
    & \partiel
-   & Génération, versionnement et décisions opérationnels ; export en JSON et HTML
-     imprimable, pas de génération \code{.docx} \\
+   & 8 endpoints \code{/sheets}, soumission au comité et décision motivée ; export en
+     page imprimable, pas de fichier \code{.docx} \\
 
 M9 & Suivi du cycle de vie : phases, jalons, tâches, risques, gates
-   & \partiel
-   & API complète (16 endpoints \code{/projects}) mais aucun écran de gestion de
-     projet dédié \\
+   & \fait
+   & 19 endpoints \code{/projects}, écrans Projets et détail d'un projet : calendrier,
+     gates, risques, jalons, tâches, incidents \\
 
 M10 & Pilotage de la valeur : TCO, gains, ROI, payback
    & \fait
-   & \code{services/value.py}, 9 endpoints \code{/value}, écran Valeur \& ROI \\
+   & \code{domain/value.py}, 9 endpoints \code{/value}, écran Valeur \& ROI \\
 
 M11 & Tableaux de bord et agrégations
    & \fait
    & 4 endpoints \code{/dashboards}, vues Direction et Département \\
 
 M12 & Administration et journal d'audit immuable
-   & \partiel
-   & Journal complet et écran dédié ; notifications persistées mais sans écran de
-     consultation \\
+   & \fait
+   & Journal en insertion seule et écran dédié, panneau de notifications relié aux
+     dossiers concernés \\
 \end{longtable}
 
 \begin{ecart}
-Trois modules ne sont que partiellement couverts, et il serait malhonnête de les
-présenter autrement.
+Un module reste partiel, et il serait malhonnête de le présenter autrement.
 
-\textbf{M8 — export.} Le cahier des charges prévoyait un export bureautique. Le bouton
-de l'interface porte encore le libellé « Export Word / PDF » alors que l'API produit du
-JSON et une page HTML mise en page pour l'impression. L'utilisateur obtient bien un PDF
-en passant par la fonction d'impression de son navigateur, mais aucun fichier
-\code{.docx} n'est généré. Le libellé est donc en avance sur la fonction.
+\textbf{M8 — export.} Le cahier des charges prévoyait un export bureautique. La fiche
+s'ouvre dans une page mise en forme pour l'impression, que le navigateur enregistre en
+PDF ; aucun fichier \code{.docx} n'est généré. Le bouton s'appelle «~Version
+imprimable~» : il annonce exactement ce qu'il fait.
 
-\textbf{M9 — interface de suivi.} Les endpoints existent et sont protégés : phases,
-jalons, tâches, risques, mitigations, incidents et passage de gates. Aucun écran dédié
-ne les expose. Le PMO retrouve ses projets, leur avancement et leur prochaine gate dans
-le tableau de bord de département, ce qui couvre le pilotage mais pas la gestion
-détaillée des tâches.
-
-\textbf{M12 — notifications.} La table et les endpoints existent, l'icône de cloche de
-l'en-tête affiche une pastille de non-lu, mais aucun panneau ne permet de lire les
-notifications.
+Deux limites plus discrètes concernent des modules par ailleurs complets. La suspension
+d'un projet n'est possible que par l'API, sans bouton dans l'interface. Et les
+notifications restent dans l'application, sans envoi de courrier électronique.
 \end{ecart}
 
+\Needspace{14\baselineskip}
 \section{Besoins non fonctionnels}
 
 \begin{longtable}{@{}L{3.4cm} L{10.8cm}@{}}
@@ -199,9 +193,9 @@ notifications.
 \endfoot
 
 Étanchéité des tenants
-& Toute table métier porte \code{organization\_id}. Le jeton JWT transporte
-  l'identifiant du tenant et la dépendance \code{get\_tenant\_id} le lit depuis le
-  jeton, jamais depuis la requête. Neuf tests couvrent ce point. \\
+& Toute table métier porte \code{organization\_id}. L'organisation est celle du compte
+  connecté : elle ne figure ni dans le jeton ni dans la requête. Les dépôts l'ajoutent
+  à chaque lecture, et une suite de tests dédiée tente de la contourner. \\
 
 Explicabilité
 & Trois endpoints renvoient le raisonnement et non le seul résultat :
@@ -214,20 +208,25 @@ Traçabilité
   ancienne et nouvelle valeur, et adresse IP. \\
 
 Sécurité des accès
-& Authentification par jeton JWT signé HS256, mots de passe hachés avec bcrypt,
-  contrôle de permission sur chaque endpoint sensible. \\
+& Session de deux heures dans un cookie \code{httpOnly}, révocable à tout moment, mots
+  de passe hachés avec bcrypt, tentatives de connexion limitées, contrôle de permission
+  sur chaque endpoint sensible. \\
 
 Robustesse du schéma
 & Migrations Alembic versionnées, écrites pour s'appliquer sur une base déjà peuplée
   sans perte de données. \\
 
 Maintenabilité
-& Logique métier isolée dans sept services sans dépendance à FastAPI, donc testables
-  indépendamment du transport HTTP. \\
+& Quatre couches aux rôles distincts, dont un domaine de règles pures testable sans
+  serveur ni base. Un test automatique refuse tout import qui contourne ces couches. \\
 
 Ergonomie
 & Interface en français, navigation et actions dérivées des permissions réelles,
-  responsive jusqu'à 390~pixels de large. \\
+  utilisable au clavier et sur un téléphone de 390~pixels de large. \\
+
+Mise en service
+& Conteneurs Docker sans secret par défaut, réglages de production appliqués d'office,
+  contrôles automatiques à chaque proposition de modification. \\
 \end{longtable}
 
 \section{Contraintes}
@@ -254,8 +253,9 @@ Le développement a suivi une progression par couches, du socle vers l'interface
 validation à chaque étape.
 
 \begin{enumerate}
-  \item \textbf{Modélisation des données.} Les 34~tables ont été définies avant tout
-    développement d'API, puis figées par une migration Alembic initiale.
+  \item \textbf{Modélisation des données.} Les tables ont été définies avant tout
+    développement d'API, puis figées par une migration Alembic initiale. Le schéma en
+    compte aujourd'hui~36.
   \item \textbf{Services métier.} Readiness, qualification, priorisation et
     valorisation ont été écrits comme des fonctions pures, testables sans base de
     données ni serveur.
@@ -269,10 +269,14 @@ validation à chaque étape.
   \item \textbf{Durcissement.} Le contrôle d'accès a été repris en profondeur dans un
     second temps, une fois les fonctionnalités stabilisées, et couvert par une suite de
     tests dédiée.
+  \item \textbf{Revue de sécurité et refonte.} Une revue complète du code a mis au jour
+    des failles que la suite de tests ne voyait pas. Chacune a d'abord été reproduite
+    par un test en échec, puis corrigée, en même temps que le code était réorganisé en
+    couches et l'interface redessinée.
 \end{enumerate}
 
-Cette dernière étape mérite d'être soulignée : la première version du contrôle d'accès
-ne comptait que dix permissions, toutes en écriture. Les quarante-six endpoints de
-lecture n'étaient protégés que par l'authentification, ce qui laissait tout utilisateur
-connecté lire l'intégralité de son organisation. La reprise a porté le catalogue à
-41~permissions et introduit la notion de périmètre.
+Les deux dernières étapes méritent d'être soulignées. La première version ne comptait que
+dix permissions, toutes en écriture : tout utilisateur connecté pouvait lire l'intégralité
+de son organisation. La reprise a porté le catalogue à 41~permissions et introduit la
+notion de périmètre. La refonte a ensuite confié ce périmètre à la couche d'accès aux
+données, pour qu'aucune route ne puisse l'oublier (section~\ref{sec:architecture}).

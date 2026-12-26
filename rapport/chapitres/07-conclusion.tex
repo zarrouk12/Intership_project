@@ -12,18 +12,15 @@ Le projet a abouti à une plateforme fonctionnelle couvrant le parcours complet 
 l'adoption de l'intelligence artificielle dans une organisation pharmaceutique, du
 diagnostic de maturité à la mesure de la valeur captée.
 
-En chiffres, la réalisation représente 34~tables, 99~endpoints répartis en dix domaines
-fonctionnels, sept services métier isolés du transport HTTP, trois migrations de schéma,
-quatorze écrans, 41~permissions, onze rôles, cinq niveaux de périmètre et 112~tests
-automatisés qui passent.
+En chiffres, la réalisation représente 36~tables, 105~endpoints répartis en dix domaines
+fonctionnels, cinq migrations de schéma, 41~permissions, onze rôles, cinq niveaux de
+périmètre, 216~tests automatisés et 14~parcours rejoués dans un navigateur.
 
-Neuf des douze modules du cahier des charges sont pleinement implémentés. Trois le sont
-partiellement, et le chapitre~\ref{chap:analyse} en détaille l'écart sans le minimiser :
-l'export bureautique de la fiche projet produit du HTML imprimable plutôt qu'un fichier
-\code{.docx}, le suivi de projet dispose de son API mais pas de son écran dédié, et les
-notifications sont persistées sans panneau de consultation.
+Onze des douze modules du cahier des charges sont pleinement implémentés. Le douzième,
+la fiche projet, l'est à l'exception de l'export bureautique : elle s'imprime ou
+s'enregistre en PDF depuis le navigateur, mais aucun fichier \code{.docx} n'est généré.
 
-Trois choix de conception structurent l'ensemble.
+Quatre choix de conception structurent l'ensemble.
 
 \textbf{L'explicabilité comme contrainte de départ, non comme option.} Chaque calcul
 renvoie sa décomposition : le readiness rend ses dimensions avec leur preuve, le score
@@ -40,6 +37,10 @@ c'est ainsi qu'un attaquant procéderait.
 Cette discipline a rendu les algorithmes testables sans serveur ni base de données, et
 c'est ce qui a permis de les corriger tard dans le projet sans crainte de régression.
 
+\textbf{Une décision qu'on ne peut pas contourner.} Le passage en comité n'est pas une
+convention d'usage. Aucun statut ne se modifie à la main, la version jugée est figée, et le
+projet naît de l'accord dans la même opération.
+
 \section*{Limites de la version actuelle}
 
 Les limites ci-dessous sont réelles et constatées dans le code livré.
@@ -54,32 +55,30 @@ n'en reste pas moins une limite.
 termes partagés entre deux expressions de besoin. Deux besoins identiques formulés avec
 des vocabulaires métier différents ne sont pas rapprochés.
 
-\textbf{Le suivi de projet n'a pas d'écran.} Phases, jalons, tâches, risques,
-mitigations, incidents et passage de gates sont pilotables par l'API, pas par
-l'interface. Le PMO retrouve l'avancement et la prochaine gate dans son tableau de bord,
-ce qui couvre le pilotage mais pas la gestion détaillée.
+\textbf{L'export bureautique n'existe pas.} La fiche s'imprime ; elle ne se télécharge pas
+dans un format modifiable.
 
-\textbf{L'export bureautique n'existe pas.} Le libellé du bouton est en avance sur la
-fonction.
+\textbf{Les notifications restent dans l'application.} Aucun courrier électronique n'est
+envoyé. Un membre du comité qui ne se connecte pas ne sait pas qu'une fiche l'attend.
 
 \textbf{Pas de réinitialisation de mot de passe autonome.} Un utilisateur qui oublie son
 mot de passe doit s'adresser à l'administrateur de son organisation.
 
-\textbf{Pas de rafraîchissement de jeton.} Le jeton est valable douze heures, après quoi
-l'utilisateur se reconnecte. Il n'existe ni jeton de rafraîchissement, ni liste de
-révocation : un jeton volé reste exploitable jusqu'à son expiration. La seule parade
-actuelle est la désactivation du compte, qui est bien effective à chaque requête — le
-serveur vérifie l'état du compte après avoir validé le jeton — mais qui suppose de
-désactiver l'utilisateur légitime.
+\textbf{Un seul facteur d'authentification.} C'est insuffisant pour un usage réglementé.
 
-\textbf{Configuration par défaut à durcir.} La clé de signature et le mot de passe du
-superutilisateur initial portent des valeurs par défaut qui doivent impérativement être
-redéfinies avant toute mise en production.
+\textbf{Le journal n'est protégé que par l'application.} L'API ne permet pas de le
+modifier, mais un accès direct à la base le permettrait encore.
 
-\textbf{Écart d'environnement.} Le développement s'est fait sur PostgreSQL~12.4 en
-local, tandis que le fichier Docker déclare PostgreSQL~16. Aucune fonctionnalité
-spécifique à la version~16 n'est utilisée, mais l'écart n'a pas été validé en
-conditions réelles.
+\textbf{Les contributions personnelles ne sont pas isolées.} Un contributeur voit son
+département, et non ses seuls dossiers. De même, cinq permissions du catalogue attendent
+encore l'action qu'elles doivent commander.
+
+\textbf{La suspension d'un projet passe par l'API.} L'interface ne propose pas encore ce
+bouton.
+
+\textbf{La mise en service chez un hébergeur n'a pas été éprouvée.} Les images Docker
+sont construites et installées par l'intégration continue, sur une machine jetable. Le
+certificat et le proxy HTTPS restent à fournir par l'hébergeur.
 
 \section*{Perspectives}
 
@@ -99,25 +98,21 @@ disposerait enfin d'un corpus. Les pondérations de priorisation pourraient alor
 calibrées sur les projets qui ont réellement tenu leurs promesses, plutôt que fixées
 a~priori.
 
-\textbf{Écran de pilotage de projet.} Exposer l'API de suivi déjà en place :
-diagramme de Gantt des jalons, tableau des tâches, matrice des risques et parcours de
-gates.
+\textbf{Export bureautique.} Générer un fichier \code{.docx} côté serveur, pour les
+organisations dont les comités travaillent sur des documents annotés.
 
-\textbf{Export bureautique réel.} Générer un fichier \code{.docx} ou un PDF mis en page
-côté serveur, pour aligner la fonction sur le libellé.
+\textbf{Alertes par courrier électronique.} Prévenir hors de l'application lorsqu'une
+fiche attend une décision, qu'une gate approche ou qu'un indicateur décroche.
 
-\textbf{Notifications actionnables.} Panneau de consultation, marquage lu et non lu, et
-déclenchement sur les événements qui appellent une action : gate à franchir, indicateur
-qui décroche, décision de comité en attente.
+\textbf{Authentification renforcée.} Second facteur, réinitialisation autonome du mot de
+passe et connexion par l'annuaire de l'entreprise.
 
-\textbf{Durcissement de l'authentification.} Jeton de rafraîchissement, révocation côté
-serveur, réinitialisation autonome du mot de passe et, en périmètre réglementé,
-authentification à deux facteurs.
+\textbf{Étapes de validation supplémentaires.} Validation formelle du diagnostic et des
+bénéfices, que le catalogue de permissions prévoit déjà.
 
-\textbf{Exploitation des périmètres par site.} Le modèle porte déjà le rattachement des
-utilisateurs aux sites et le niveau de périmètre correspondant. Les filtres appliqués
-aujourd'hui s'arrêtent au département ; étendre le bornage au site serait une extension
-naturelle du dispositif existant.
+\textbf{Journal scellé.} Droits de base de données restreints en écriture seule, ou
+chaînage des entrées, pour qu'une altération soit détectable même par un administrateur
+technique.
 
 \section*{Apport personnel}
 

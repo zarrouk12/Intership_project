@@ -2,11 +2,11 @@
 ' =====================================================================
 '  Medicacom AOI Transformation — Cas d'utilisation general (simplifie)
 '
-'  11 acteurs reels (backend/app/core/rbac.py) et 24 cas d'utilisation
+'  11 acteurs reels (backend/app/core/rbac.py) et 27 cas d'utilisation
 '  regroupes par etape du parcours. Chaque acteur a sa couleur de lien,
 '  pour suivre d'un coup d'oeil ce qu'un role peut declencher.
 '
-'  Version exhaustive (48 cas d'utilisation, 11 modules) :
+'  Version exhaustive (50 cas d'utilisation, 11 modules) :
 '      diagramme-cas-utilisation-detaille.puml
 '
 '  Rendu :  java -jar plantuml.jar -tsvg diagramme-cas-utilisation.puml
@@ -20,42 +20,42 @@ skinparam defaultFontName "Segoe UI"
 skinparam defaultFontSize 13
 
 skinparam actor {
-  BackgroundColor #E6F1EB
-  BorderColor #0F5E44
+  BackgroundColor #E9EEFD
+  BorderColor #1A3596
   BorderThickness 1.6
-  FontColor #16241E
+  FontColor #0E1633
   FontSize 12
   FontStyle bold
 }
 skinparam usecase {
   BackgroundColor #FFFFFF
-  BorderColor #157F5C
+  BorderColor #2F5BEA
   BorderThickness 1.4
-  FontColor #16241E
+  FontColor #0E1633
   FontSize 13
-  StereotypeFontColor #5E6F67
+  StereotypeFontColor #566176
 }
 skinparam rectangle {
-  BackgroundColor #FAFCFB
-  BorderColor #C9D8D0
+  BackgroundColor #FFFFFF
+  BorderColor #C5CDDB
   BorderThickness 1.4
-  FontColor #0F5E44
+  FontColor #1A3596
   FontSize 14
   FontStyle bold
 }
 skinparam package {
-  BackgroundColor #F5F8F6
-  BorderColor #C9D8D0
+  BackgroundColor #F3F5F9
+  BorderColor #C5CDDB
   BorderThickness 1.2
-  FontColor #0F5E44
+  FontColor #1A3596
   FontSize 13
   FontStyle bold
 }
 skinparam note {
-  BackgroundColor #E6F1EB
-  BorderColor #157F5C
+  BackgroundColor #E9EEFD
+  BorderColor #2F5BEA
   BorderThickness 1.4
-  FontColor #16241E
+  FontColor #0E1633
   FontSize 12
 }
 
@@ -98,13 +98,14 @@ rectangle "Medicacom AOI Transformation" {
     usecase "Creer une opportunite" as UC31
     usecase "Qualifier le type\nde solution" as UC32
     usecase "Consulter la recommandation\net sa justification" as UC33
-    usecase "Amender la\nrecommandation" as UC34
+    usecase "Recalculer la\nrecommandation" as UC34
   }
 
   package "4. Arbitrer" {
     usecase "Consulter le portefeuille\npriorise" as UC40
     usecase "Ajuster les ponderations\net reprioriser" as UC41
     usecase "Generer la\nfiche projet" as UC42
+    usecase "Soumettre\nau comite" as UC44
     usecase "Decider en comite" as UC43
   }
 
@@ -123,6 +124,7 @@ rectangle "Medicacom AOI Transformation" {
   package "7. Gouverner" {
     usecase "Administrer sites,\ndepartements, utilisateurs" as UC70
     usecase "Gerer roles\net permissions" as UC71
+    usecase "Notifier\nl'interesse" as UC74
     usecase "Journaliser toute\nmodification" as UC72
     usecase "Consulter le\njournal d'audit" as UC73
   }
@@ -133,79 +135,84 @@ rectangle "Medicacom AOI Transformation" {
 ' =====================================================================
 
 ' -- Tous les acteurs
-AdminEnt     -[#0F5E44,thickness=2]-> UC01
-Direction    -[#A66A16,thickness=2]-> UC01
-Responsable  -[#157F5C,thickness=2]-> UC01
-Contributeur -[#1E9C72,thickness=2]-> UC01
-DSI          -[#1C6B7D,thickness=2]-> UC01
+AdminEnt     -[#1A3596,thickness=2]-> UC01
+Direction    -[#8A4F00,thickness=2]-> UC01
+Responsable  -[#2F5BEA,thickness=2]-> UC01
+Contributeur -[#0B7FA8,thickness=2]-> UC01
+DSI          -[#0A6E5C,thickness=2]-> UC01
 AILead       -[#7A3E9D,thickness=2]-> UC01
 Finance      -[#B2761A,thickness=2]-> UC01
 PMO          -[#2E6FB7,thickness=2]-> UC01
-Auditeur     -[#B23A3A,thickness=2]-> UC01
+Auditeur     -[#BF2B3D,thickness=2]-> UC01
 
 ' -- Administrateur entreprise
-AdminEnt -[#0F5E44,thickness=2]-> UC70
-AdminEnt -[#0F5E44,thickness=2]-> UC71
-AdminEnt -[#0F5E44,thickness=2]-> UC73
+AdminEnt -[#1A3596,thickness=2]-> UC70
+AdminEnt -[#1A3596,thickness=2]-> UC71
+AdminEnt -[#1A3596,thickness=2]-> UC73
 
 ' -- Direction Generale
-Direction -[#A66A16,thickness=2]-> UC11
-Direction -[#A66A16,thickness=2]-> UC40
-Direction -[#A66A16,thickness=2]-> UC41
-Direction -[#A66A16,thickness=2]-> UC43
-Direction -[#A66A16,thickness=2]-> UC51
-Direction -[#A66A16,thickness=2]-> UC62
+Direction -[#8A4F00,thickness=2]-> UC11
+Direction -[#8A4F00,thickness=2]-> UC40
+Direction -[#8A4F00,thickness=2]-> UC41
+Direction -[#8A4F00,thickness=2]-> UC43
+Direction -[#8A4F00,thickness=2]-> UC51
+Direction -[#8A4F00,thickness=2]-> UC62
 
 ' -- Responsable de departement
-Responsable -[#157F5C,thickness=2]-> UC10
-Responsable -[#157F5C,thickness=2]-> UC31
-Responsable -[#157F5C,thickness=2]-> UC42
-Responsable -[#157F5C,thickness=2]-> UC62
+Responsable -[#2F5BEA,thickness=2]-> UC10
+Responsable -[#2F5BEA,thickness=2]-> UC31
+Responsable -[#2F5BEA,thickness=2]-> UC42
+Responsable -[#2F5BEA,thickness=2]-> UC44
+Responsable -[#2F5BEA,thickness=2]-> UC62
 
 ' -- Contributeur metier
-Contributeur -[#1E9C72,thickness=2]-> UC30
-Contributeur -[#1E9C72,thickness=2]-> UC31
-Contributeur -[#1E9C72,thickness=2]-> UC33
+Contributeur -[#0B7FA8,thickness=2]-> UC30
+Contributeur -[#0B7FA8,thickness=2]-> UC31
+Contributeur -[#0B7FA8,thickness=2]-> UC33
 
 ' -- DSI / Data Office
-DSI -[#1C6B7D,thickness=2]-> UC20
-DSI -[#1C6B7D,thickness=2]-> UC21
-DSI -[#1C6B7D,thickness=2]-> UC10
-DSI -[#1C6B7D,thickness=2]-> UC51
+DSI -[#0A6E5C,thickness=2]-> UC20
+DSI -[#0A6E5C,thickness=2]-> UC21
+DSI -[#0A6E5C,thickness=2]-> UC10
+DSI -[#0A6E5C,thickness=2]-> UC51
 
 ' -- AI Lead
 AILead -[#7A3E9D,thickness=2]-> UC33
 AILead -[#7A3E9D,thickness=2]-> UC34
+AILead -[#7A3E9D,thickness=2]-> UC44
 AILead -[#7A3E9D,thickness=2]-> UC51
 
 ' -- Finance
 Finance -[#B2761A,thickness=2]-> UC60
 Finance -[#B2761A,thickness=2]-> UC61
-Finance -[#B2761A,thickness=2]-> UC43
 
 ' -- PMO
 PMO -[#2E6FB7,thickness=2]-> UC50
 PMO -[#2E6FB7,thickness=2]-> UC52
 PMO -[#2E6FB7,thickness=2]-> UC42
+PMO -[#2E6FB7,thickness=2]-> UC44
 
 ' -- Auditeur (lecture seule)
-Auditeur -[#B23A3A,thickness=2,dashed]-> UC73
-Auditeur -[#B23A3A,thickness=2,dashed]-> UC40
-Auditeur -[#B23A3A,thickness=2,dashed]-> UC33
+Auditeur -[#BF2B3D,thickness=2,dashed]-> UC73
+Auditeur -[#BF2B3D,thickness=2,dashed]-> UC40
+Auditeur -[#BF2B3D,thickness=2,dashed]-> UC33
 
 ' =====================================================================
 '  Relations entre cas d'utilisation
 ' =====================================================================
-UC31 .[#157F5C,thickness=2].> UC32 : <<include>>
-UC32 .[#157F5C,thickness=2].> UC33 : <<include>>
-UC10 .[#157F5C,thickness=2].> UC11 : <<include>>
-UC41 .[#A66A16,thickness=2].> UC40 : <<include>>
-UC42 .[#A66A16,thickness=2].> UC43 : <<extend>>
-UC60 .[#1C6B7D,thickness=2].> UC61 : <<include>>
-UC21 .[#1C6B7D,thickness=2].> UC22 : <<extend>>
-UC51 .[#5E6F67,thickness=2].> UC72 : <<include>>
-UC41 .[#5E6F67,thickness=2].> UC72 : <<include>>
-UC43 .[#5E6F67,thickness=2].> UC72 : <<include>>
+UC31 .[#2F5BEA,thickness=2].> UC32 : <<include>>
+UC32 .[#2F5BEA,thickness=2].> UC33 : <<include>>
+UC10 .[#2F5BEA,thickness=2].> UC11 : <<include>>
+UC41 .[#8A4F00,thickness=2].> UC40 : <<include>>
+UC44 .[#8A4F00,thickness=2].> UC42 : <<include>>
+UC44 .[#8A4F00,thickness=2].> UC74 : <<include>>
+UC43 .[#8A4F00,thickness=2].> UC74 : <<include>>
+UC50 .[#8A4F00,thickness=2].> UC43 : <<extend>>
+UC60 .[#0A6E5C,thickness=2].> UC61 : <<include>>
+UC21 .[#0A6E5C,thickness=2].> UC22 : <<extend>>
+UC51 .[#566176,thickness=2].> UC72 : <<include>>
+UC41 .[#566176,thickness=2].> UC72 : <<include>>
+UC43 .[#566176,thickness=2].> UC72 : <<include>>
 
 note bottom of UC72
   Cas d'utilisation <b>systeme</b> : aucun acteur ne le
@@ -224,17 +231,17 @@ end note
 
 legend bottom
   |= Couleur |= Acteur |
-  | <back:#0F5E44>       </back> | Administrateur entreprise |
-  | <back:#A66A16>       </back> | Direction Generale |
-  | <back:#157F5C>       </back> | Responsable de departement |
-  | <back:#1E9C72>       </back> | Contributeur metier |
-  | <back:#1C6B7D>       </back> | DSI / Data Office |
+  | <back:#1A3596>       </back> | Administrateur entreprise |
+  | <back:#8A4F00>       </back> | Direction Generale |
+  | <back:#2F5BEA>       </back> | Responsable de departement |
+  | <back:#0B7FA8>       </back> | Contributeur metier |
+  | <back:#0A6E5C>       </back> | DSI / Data Office |
   | <back:#7A3E9D>       </back> | AI Lead |
   | <back:#B2761A>       </back> | Finance |
   | <back:#2E6FB7>       </back> | PMO |
-  | <back:#B23A3A>       </back> | Auditeur (lecture seule) |
+  | <back:#BF2B3D>       </back> | Auditeur (lecture seule) |
   L'<b>Administrateur Medicacom</b>, 11e role, porte les 41 permissions
-  sur l'ensemble des organisations : il n'est pas represente pour
+  dans sa propre organisation : il n'est pas represente pour
   ne pas relier un acteur a tous les cas d'utilisation.
 endlegend
 

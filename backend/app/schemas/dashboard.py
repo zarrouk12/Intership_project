@@ -35,8 +35,42 @@ class PortfolioRow(BaseModel):
     status: str
     priority_score: float
     priority_rank: int | None = None
+    wave: int | None = None
     expected_benefit_eur: float
+    estimated_cost_eur: float
     risk_score: int
+
+
+class PortfolioValue(BaseModel):
+    projects: int
+    horizon_years: int
+    capex_eur: float
+    opex_annual_eur: float
+    tco_eur: float
+    annual_benefit_eur: float
+    cumulated_benefit_eur: float
+    net_value_eur: float
+    roi_percent: float
+    average_payback_months: float | None = None
+
+
+class DepartmentValue(BaseModel):
+    department: str
+    tco_eur: float
+    annual_benefit_eur: float
+    cumulated_benefit_eur: float
+    count: int
+    roi_percent: float
+
+
+class RiskPoint(BaseModel):
+    id: int
+    title: str
+    probability: int
+    impact: int
+    score: int
+    severity: str
+    opportunity_id: int | None = None
 
 
 class DirectionDashboard(BaseModel):
@@ -46,10 +80,7 @@ class DirectionDashboard(BaseModel):
     top_priorities: list[PortfolioRow]
     readiness_global: float | None = None
     total_opportunities: int
-
-
-class ValueDashboard(BaseModel):
-    portfolio: dict
-    kpis: list[dict]
-    by_department: list[dict]
-    roi_ranking: list[dict]
+    budget_eur: float
+    value: PortfolioValue
+    by_department: list[DepartmentValue]
+    open_risks: list[RiskPoint]

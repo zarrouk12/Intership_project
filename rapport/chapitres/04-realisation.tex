@@ -26,43 +26,42 @@ projet, la mention correspondante l'indique.
 \endfoot
 
 \multicolumn{3}{@{}l}{\textit{\textbf{Backend}}}\\
-Python      & 3.12.7 & Langage du serveur (version de l'interpréteur utilisé) \\
-FastAPI     & 0.115.6 & Framework web, validation des entrées, OpenAPI \\
-Uvicorn     & 0.34.0 & Serveur ASGI \\
+Python      & 3.12 & Langage du serveur (version de l'interpréteur utilisé) \\
+FastAPI     & 0.168.4 & Framework web, validation des entrées, OpenAPI \\
+Uvicorn     & 0.58.0 & Serveur ASGI \\
 SQLAlchemy  & 2.0.36 & ORM, style déclaratif typé \\
 Alembic     & 1.14.0 & Migrations de schéma versionnées \\
 psycopg2-binary & 2.9.10 & Pilote PostgreSQL \\
-Pydantic    & 2.10.4 & Schémas d'entrée et de sortie \\
-pydantic-settings & 2.7.0 & Configuration par variables d'environnement \\
-python-jose & 3.3.0 & Signature et vérification des jetons JWT \\
-passlib     & 1.7.4 & Interface de hachage \\
-bcrypt      & 4.0.1 & Algorithme de hachage des mots de passe \\
-email-validator & 2.2.0 & Validation des adresses électroniques \\
-python-multipart & 0.0.20 & Formulaire du flux OAuth2 \\
-pytest      & 8.3.4 & Exécution des tests \\
+Pydantic    & 2.14.4 & Schémas d'entrée et de sortie \\
+pydantic-settings & 2.16.4 & Configuration par variables d'environnement \\
+PyJWT       & 2.15.1 & Signature et vérification des jetons JWT \\
+bcrypt      & 5.1.0 & Algorithme de hachage des mots de passe \\
+email-validator & 2.4.0 & Validation des adresses électroniques \\
+python-multipart & 0.0.37 & Lecture des formulaires\\
+Jinja2      & 3.1.6 & Page imprimable, avec échappement automatique \\
+pytest      & 9.2.0 & Exécution des tests \\
 httpx       & 0.28.1 & Client HTTP de test \\
 \midrule
 \multicolumn{3}{@{}l}{\textit{\textbf{Frontend}}}\\
-Node.js     & 24.12.0 & Environnement d'exécution (version utilisée) \\
-npm         & 11.6.2 & Gestionnaire de paquets \\
-React       & 18.3 & Bibliothèque d'interface \\
-TypeScript  & 5.7 & Typage statique \\
-Vite        & 6.0 & Serveur de développement et empaqueteur \\
-React Router & 6.28 & Routage côté client \\
-TanStack Query & 5.62 & Cache et synchronisation des données serveur \\
-Recharts    & 2.13 & Graphiques \\
-axios       & 1.7 & Client HTTP \\
+Node.js     & 24 & Environnement de construction \\
+React       & 18.3.1 & Bibliothèque d'interface \\
+TypeScript  & 5.9.3 & Typage statique \\
+Vite        & 8.4.6 & Serveur de développement et empaqueteur \\
+React Router & 7.18.8 & Routage côté client \\
+TanStack Query & 5.108.9 & Cache et synchronisation des données serveur \\
+axios       & 1.23.0 & Client HTTP \\
+Playwright  & 1.66.1 & Parcours rejoués dans un navigateur \\
 \midrule
 \multicolumn{3}{@{}l}{\textit{\textbf{Infrastructure}}}\\
 PostgreSQL  & 16-alpine (Docker) & Base déclarée dans \code{docker-compose.yml} \\
-PostgreSQL  & 12.4 (local) & Instance effectivement utilisée en développement \\
-Docker Compose & non versionné & Orchestration des trois services \\
+nginx       & 1.30-alpine & Sert l'interface et relaie l'API \\
+Docker Compose & non versionné & Orchestration des quatre services \\
 \end{longtable}
 
 \begin{remarque}[Lecture des versions du frontend]
 Les dépendances JavaScript sont déclarées avec l'opérateur \code{\textasciicircum{}},
-qui autorise les montées de version mineures. Le tableau retient la version minimale
-déclarée. La version exactement installée figure dans \code{package-lock.json}.
+qui autorise les montées de version mineures. Le tableau retient la version exactement
+installée, inscrite dans \code{package-lock.json}.
 \end{remarque}
 
 \section{Organisation du code}
@@ -72,29 +71,30 @@ déclarée. La version exactement installée figure dans \code{package-lock.json
 \begin{minipage}{0.92\textwidth}
 \small\ttfamily\raggedright
 \textcolor{medicaDeep}{backend/app/}\\
-\hspace*{1em}core/ \hfill \textcolor{medicaMuted}{\rmfamily config, security (JWT, bcrypt), rbac (catalogue)}\\
-\hspace*{1em}db/ \hfill \textcolor{medicaMuted}{\rmfamily session, base déclarative, seed}\\
-\hspace*{1em}models/ \hfill \textcolor{medicaMuted}{\rmfamily 34 tables réparties en 7 modules}\\
-\hspace*{1em}schemas/ \hfill \textcolor{medicaMuted}{\rmfamily schémas Pydantic d'entrée et de sortie}\\
-\hspace*{1em}services/ \hfill \textcolor{medicaMuted}{\rmfamily 7 services métier, sans dépendance HTTP}\\
-\hspace*{1em}api/deps.py \hfill \textcolor{medicaMuted}{\rmfamily session, utilisateur, permission, périmètre}\\
-\hspace*{1em}api/routers/ \hfill \textcolor{medicaMuted}{\rmfamily 10 routers, 99 endpoints}\\
-\hspace*{1em}main.py \hfill \textcolor{medicaMuted}{\rmfamily application, CORS, montage des routers}\\[4pt]
-\textcolor{medicaDeep}{backend/alembic/versions/} \hfill \textcolor{medicaMuted}{\rmfamily 3 migrations}\\
-\textcolor{medicaDeep}{backend/tests/} \hfill \textcolor{medicaMuted}{\rmfamily 7 fichiers, 112 tests}\\[6pt]
+\hspace*{1em}core/ \hfill \textcolor{medicaMuted}{\rmfamily configuration, sécurité, catalogue des permissions}\\
+\hspace*{1em}models/ \hfill \textcolor{medicaMuted}{\rmfamily 36 tables}\\
+\hspace*{1em}schemas/ \hfill \textcolor{medicaMuted}{\rmfamily formats d'entrée et de sortie}\\
+\hspace*{1em}domain/ \hfill \textcolor{medicaMuted}{\rmfamily règles pures : score, readiness, valeur, décision}\\
+\hspace*{1em}repositories/ \hfill \textcolor{medicaMuted}{\rmfamily requêtes bornées au périmètre de l'utilisateur}\\
+\hspace*{1em}services/ \hfill \textcolor{medicaMuted}{\rmfamily cas d'usage, un module par domaine}\\
+\hspace*{1em}api/routers/ \hfill \textcolor{medicaMuted}{\rmfamily 10 routers, 105 endpoints}\\[4pt]
+\textcolor{medicaDeep}{backend/alembic/versions/} \hfill \textcolor{medicaMuted}{\rmfamily 5 migrations}\\
+\textcolor{medicaDeep}{backend/tests/} \hfill \textcolor{medicaMuted}{\rmfamily 11 fichiers, 216 tests}\\[6pt]
 \textcolor{medicaDeep}{frontend/src/}\\
-\hspace*{1em}lib/ \hfill \textcolor{medicaMuted}{\rmfamily client axios, contexte d'authentification, hooks}\\
-\hspace*{1em}components/ \hfill \textcolor{medicaMuted}{\rmfamily mise en page, graphiques, panneaux, icônes}\\
-\hspace*{1em}pages/ \hfill \textcolor{medicaMuted}{\rmfamily un composant par écran}\\
-\hspace*{1em}styles.css \hfill \textcolor{medicaMuted}{\rmfamily charte graphique, variables CSS}
+\hspace*{1em}app/ \hfill \textcolor{medicaMuted}{\rmfamily routage, menu, cadre des pages}\\
+\hspace*{1em}features/ \hfill \textcolor{medicaMuted}{\rmfamily un dossier par domaine : écrans et appels à l'API}\\
+\hspace*{1em}components/ \hfill \textcolor{medicaMuted}{\rmfamily éléments partagés, graphiques}\\
+\hspace*{1em}api/ \hfill \textcolor{medicaMuted}{\rmfamily client HTTP, types générés depuis l'API}\\
+\hspace*{1em}styles/ \hfill \textcolor{medicaMuted}{\rmfamily couleurs, tailles et feuilles par sujet}\\[4pt]
+\textcolor{medicaDeep}{frontend/e2e/} \hfill \textcolor{medicaMuted}{\rmfamily 14 parcours de bout en bout}
 \end{minipage}
 \caption{Arborescence des répertoires significatifs}
 \label{fig:arborescence}
 \end{figure}
 
-La règle d'organisation du backend est simple : un router ne calcule rien. Il vérifie
-les droits, charge les entités, délègue à un service, journalise et renvoie. Toute
-formule est dans \code{services/}.
+La règle d'organisation du backend est simple : un router ne calcule rien. Il lit la
+demande, exige une permission et appelle un service. Toute formule est dans
+\code{domain/}, toute requête dans \code{repositories/}.
 
 % =====================================================================
 \section{L'intelligence de la plateforme : un moteur de règles, pas un modèle}
@@ -125,9 +125,9 @@ tout appel réseau sortant du backend. Le résultat est sans ambiguïté :
     \code{httpx}, sert exclusivement aux tests.
 \end{itemize}
 
-Les deux seules occurrences du sigle « LLM » dans le code sont des chaînes de caractères
+Les deux seules occurrences du sigle «~LLM~» dans le code sont des chaînes de caractères
 en français, décrivant le \emph{patron de solution} recommandé à l'utilisateur —
-« Assistant LLM ancré sur base documentaire (RAG), sortie validée ». Ce sont des
+«~Assistant LLM ancré sur base documentaire (RAG), sortie validée~». Ce sont des
 recommandations adressées à un humain, pas des appels à un modèle.
 
 \begin{remarque}[Formulation exacte à retenir]
@@ -188,7 +188,7 @@ règles bloquantes.
 Ce n'est pas un pis-aller. Quatre arguments le soutiennent.
 
 \textbf{Il n'y a pas de données d'entraînement.} Entraîner un modèle à prédire
-« quel type de solution convient à ce besoin » supposerait un historique de plusieurs
+«~quel type de solution convient à ce besoin~» supposerait un historique de plusieurs
 centaines de besoins qualifiés puis validés par leur résultat réel. Aucune organisation
 ne dispose de ce corpus au moment où elle démarre sa démarche d'adoption. Le problème
 est, par construction, un problème de démarrage à froid.
@@ -210,14 +210,14 @@ il se mesure sur des métriques agrégées.
 
 La contrepartie est réelle : le moteur ne découvre rien. Il ne peut pas proposer un type
 de solution auquel les règles n'ont pas pensé, ni apprendre des décisions passées. Si
-tous les comités écartent systématiquement les recommandations « agentique », le moteur
+tous les comités écartent systématiquement les recommandations «~agentique~», le moteur
 continuera à les produire.
 
 L'intégration d'un modèle de langage est envisageable et serait utile sur trois points
 précis : pré-remplir les faits de qualification à partir d'une description libre du
 besoin, rédiger un premier jet de fiche projet, et détecter des doublons sémantiques
-entre opportunités formulées différemment. Ces trois usages sont décrits au
-chapitre~\ref{chap:conclusion} comme \emph{perspectives}. Aucun n'est implémenté, et
+entre opportunités formulées différemment. Ces trois usages sont décrits en
+conclusion générale comme \emph{perspectives}. Aucun n'est implémenté, et
 aucun ne devrait remplacer la décision du moteur de règles : le modèle proposerait des
 entrées, les règles continueraient de décider.
 
@@ -226,26 +226,33 @@ entrées, les règles continueraient de décider.
 
 \subsection{Principe}
 
-Le moteur compare une opportunité à huit types de solution. Il ne choisit pas « le plus
-probable » ; il évalue chaque type indépendamment, puis retient celui dont le plus grand
+Le moteur compare une opportunité à huit types de solution. Il ne choisit pas «~le plus
+probable~» ; il évalue chaque type indépendamment, puis retient celui dont le plus grand
 poids de règles est satisfait.
 
 Les huit types sont : IA classique (apprentissage supervisé, séries temporelles), vision
 par ordinateur, traitement du langage, IA générative, IA agentique, décisionnel,
 automatisation robotisée de processus, et refonte de processus. Ce dernier mérite d'être
-souligné : c'est la réponse « pas d'IA », et le moteur la produit lorsque le processus
+souligné : c'est la réponse «~pas d'IA~», et le moteur la produit lorsque le processus
 est instable ou les données absentes.
 
 \subsection{Les faits d'entrée}
 
-Quinze faits sont extraits de l'opportunité. Treize sont booléens
-(\code{data\_available}, \code{data\_structured}, \code{ground\_truth\_available},
-\code{unstructured\_text}, \code{image\_or\_video}, \code{content\_generation},
-\code{multi\_step\_autonomy}, \code{rule\_based}, \code{repetitive\_task},
-\code{reporting\_need}, \code{process\_unstable}, \code{regulated\_gxp},
-\code{human\_in\_the\_loop}), deux sont numériques (\code{data\_quality} sur~5 et
-\code{volume\_per\_month}). Les réponses libres du questionnaire peuvent surcharger un
-fait, ce qui permet d'affiner sans modifier le schéma.
+Quinze faits sont extraits de l'opportunité. Treize sont booléens, deux sont numériques.
+
+\begin{itemize}
+  \item \textbf{Données :} \code{data\_available}, \code{data\_structured},\\
+    \code{ground\_truth\_available}, et \code{data\_quality} notée sur~5.
+  \item \textbf{Contenus traités :} \code{unstructured\_text}, \code{image\_or\_video},\\
+    \code{content\_generation}.
+  \item \textbf{Nature de la tâche :} \code{rule\_based}, \code{repetitive\_task},
+    \code{reporting\_need},\\ \code{multi\_step\_autonomy}, \code{process\_unstable} et
+    \code{volume\_per\_month}.
+  \item \textbf{Encadrement :} \code{regulated\_gxp}, \code{human\_in\_the\_loop}.
+\end{itemize}
+
+Les réponses libres du questionnaire peuvent surcharger un fait, ce qui permet d'affiner
+sans modifier le schéma.
 
 \subsection{Le calcul}
 
@@ -272,7 +279,7 @@ s_t & \text{si toutes les règles bloquantes de } t \text{ sont satisfaites,}\\[
 Le choix de diviser plutôt que d'annuler est délibéré. Un type disqualifié reste visible
 dans les alternatives avec son score pénalisé et le motif de sa disqualification. Une
 opportunité de vision par ordinateur sans images annotées apparaît donc comme
-« pertinente mais bloquée sur la vérité terrain », information bien plus utile qu'une
+«~pertinente mais bloquée sur la vérité terrain~», information bien plus utile qu'une
 absence.
 
 Le type retenu est celui de score final maximal ; en cas d'égalité, l'ordre alphabétique
@@ -284,7 +291,7 @@ suivants sont renvoyés comme alternatives.
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[node distance=0.55cm, scale=0.95, transform shape]
-  \node[bloc, text width=4.6cm, fill=medicaSoft, draw=medicaGreen] (opp)
+  \node[bloc, text width=4.6cm, fill=medicaSoft, draw=medicaAccent] (opp)
     {Opportunité\\\scriptsize 15 faits de qualification};
   \node[bloc, below=of opp, text width=4.6cm] (facts)
     {Extraction des faits\\\scriptsize surcharge par le questionnaire};
@@ -294,17 +301,18 @@ suivants sont renvoyés comme alternatives.
     {Règle bloquante non satisfaite ?\\\scriptsize si oui : score $\times$ 0,25 et motif conservé};
   \node[bloc, below=of bloq, text width=6.2cm] (tri)
     {Tri décroissant des 8 scores};
-  \node[blocvert, below=of tri, text width=7cm] (out)
+  \node[blocaccent, below=of tri, text width=7cm] (out)
     {\textbf{Recommandation}\\\scriptsize type retenu · confiance · justification rédigée\\
-     \scriptsize règles satisfaites et manquées · 3 alternatives · garde-fous};
+     \scriptsize règles satisfaites et manquées\\
+     \scriptsize trois alternatives · garde-fous};
   \node[bloc, right=1.2cm of out, text width=3cm, draw=medicaAmber, fill=medicaBg, font=\scriptsize]
     (gxp) {Si \code{regulated\_gxp} : 3 garde-fous GxP ajoutés en tête};
 
-  \draw[flechevert] (opp) -- (facts);
-  \draw[flechevert] (facts) -- (loop);
-  \draw[flechevert] (loop) -- (bloq);
-  \draw[flechevert] (bloq) -- (tri);
-  \draw[flechevert] (tri) -- (out);
+  \draw[flecheaccent] (opp) -- (facts);
+  \draw[flecheaccent] (facts) -- (loop);
+  \draw[flecheaccent] (loop) -- (bloq);
+  \draw[flecheaccent] (bloq) -- (tri);
+  \draw[flecheaccent] (tri) -- (out);
   \draw[fleche, dashed, draw=medicaAmber] (gxp) -- (out);
 \end{tikzpicture}
 \caption{Enchaînement du moteur de qualification}
@@ -313,7 +321,7 @@ suivants sont renvoyés comme alternatives.
 
 \subsection{Le cœur de l'algorithme}
 
-\begin{lstlisting}[language=Python, caption={Évaluation d'un type de solution, extrait de services/recommendation.py}, label={lst:evaluate}]
+\begin{lstlisting}[language=Python, caption={Évaluation d'un type de solution, extrait de domain/recommendation.py}, label={lst:evaluate}]
 def evaluate_type(ai_type, facts):
     rules = RULES[ai_type]
     total_weight = sum(r.weight for r in rules)
@@ -338,7 +346,7 @@ def evaluate_type(ai_type, facts):
 
 L'élément notable n'est pas le calcul, qui tient en dix lignes, mais le fait que les
 listes \code{fired} et \code{missed} soient conservées. C'est ce qui permet à l'API de
-répondre « voici pourquoi » et non seulement « voici quoi ». Ces listes sont persistées
+répondre «~voici pourquoi~» et non seulement «~voici quoi~». Ces listes sont persistées
 en JSON dans \code{ai\_recommendation.fired\_rules}, ce qui rend la recommandation
 reconstituable des mois plus tard, même si les règles ont changé entre-temps.
 
@@ -349,7 +357,7 @@ annotées, une tâche répétitive, un volume mensuel de plusieurs milliers d'un
 périmètre GxP. Les cinq règles du type \emph{vision par ordinateur} sont satisfaites, le
 score vaut 1,00. Le type \emph{IA classique} est disqualifié par la règle CLS-2, les
 données n'étant pas structurées ; il figure en alternative avec un score divisé par
-quatre et le motif « Données structurées (ERP, MES, LIMS) ». Le périmètre GxP ajoute en
+quatre et le motif «~Données structurées (ERP, MES, LIMS)~». Le périmètre GxP ajoute en
 tête des garde-fous la validation informatique, la traçabilité ALCOA+ et la revue
 humaine obligatoire.
 
@@ -413,7 +421,7 @@ défaut — est signalée. Sa qualification dépend de son caractère critique :
 Une dimension bloquante interdit le passage en production tant qu'elle n'est pas
 remédiée. Un point de vigilance relève du plan de conduite du changement. Le niveau de
 maturité affiché est $\lfloor \text{readiness} / 20 \rfloor$, plafonné à~5, sur une
-échelle allant de « Inexistant » à « Optimisé ».
+échelle allant de «~Inexistant~» à «~Optimisé~».
 
 % =====================================================================
 \section{La priorisation du portefeuille (M7)}
@@ -454,7 +462,7 @@ Synergies                 & 0,10 & Réutilisation d'actifs partagés \\
 
 Ces poids sont ajustables depuis l'interface. Toute pondération fournie est renormalisée
 à~1 avant usage, ce qui garantit que les scores restent comparables quelle que soit la
-saisie. Un utilisateur qui porte l'impact financier de 0,20 à 0,60 sans toucher au reste
+saisie. Un utilisateur qui porte l'impact financier de 0,20 à 0,50 sans toucher au reste
 obtient bien une grille valide, dont les autres poids ont été proportionnellement
 réduits.
 
@@ -482,9 +490,9 @@ découpage donne une lecture de séquencement plutôt qu'un simple palmarès : l
 est ce que l'organisation lance maintenant, la vague~2 ce qu'elle prépare.
 
 La matrice de portefeuille croise impact métier et faisabilité autour d'un seuil de~50,
-définissant quatre quadrants : \emph{prioritaire} (fort impact, faisable),
-\emph{quick win} (impact modéré, faisable), \emph{à réfléchir} (fort impact, difficile)
-et \emph{à écarter}. La taille du point représente le bénéfice annuel attendu.
+définissant quatre quadrants. Celui du haut à droite, fort impact et faisable, est ce
+qu'il faut \emph{lancer en priorité}. Celui du haut à gauche, fort impact mais difficile,
+est \emph{à étudier}. La taille du point représente le bénéfice annuel attendu.
 
 % =====================================================================
 \section{Le pilotage de la valeur (M10)}
@@ -503,7 +511,8 @@ Les coûts sont séparés en non récurrents et récurrents. Sur un horizon de $
 \subsection{Gains et retour sur investissement}
 
 Chaque bénéfice porte un montant annuel et un taux de réalisation, qui traduit la
-prudence de l'hypothèse. Le gain annuel retenu est pondéré par ce taux :
+prudence de l'hypothèse. Un taux de zéro compte bien pour zéro. Le gain annuel retenu
+est pondéré par ce taux :
 
 \begin{equation}
 G = \sum_{b} m_b \, \rho_b
@@ -519,9 +528,9 @@ G = \sum_{b} m_b \, \rho_b
 \label{eq:payback}
 \end{equation}
 
-Le numérateur est le seul CAPEX, pas le TCO. Le payback répond à la question « en
+Le numérateur est le seul CAPEX, pas le TCO. Le payback répond à la question «~en
 combien de mois l'investissement initial est-il récupéré par le gain annuel net
-d'exploitation ? ». Y faire figurer trois années d'OPEX qui ne sont pas encore engagées
+d'exploitation ?~». Y faire figurer trois années d'OPEX qui ne sont pas encore engagées
 allongerait artificiellement le délai. Le calcul n'est produit que si le gain net annuel
 et le CAPEX sont strictement positifs ; sinon le délai est déclaré non calculable plutôt
 qu'affiché à zéro.
@@ -537,64 +546,121 @@ d'obtention de budget pour devenir un engagement suivi.
 
 % =====================================================================
 \section{Sécurité et isolation}
+\label{sec:securite}
 
 \subsection{Chaîne de contrôle d'une requête}
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[node distance=0.5cm, scale=0.95, transform shape]
-  \node[bloc, text width=6cm, fill=medicaSoft, draw=medicaGreen] (req)
-    {Requête HTTP\\\scriptsize en-tête \code{Authorization: Bearer}};
-  \node[bloc, below=of req, text width=6cm, draw=medicaTeal] (jwt)
-    {Vérification du jeton\\\scriptsize signature HS256, expiration};
-  \node[bloc, below=of jwt, text width=6cm, draw=medicaTeal] (user)
-    {Chargement de l'utilisateur\\\scriptsize compte actif ? sinon 401};
-  \node[bloc, below=of user, text width=6cm, draw=medicaTeal] (perm)
-    {Permission requise par l'endpoint\\\scriptsize absente $\rightarrow$ \textbf{403}};
-  \node[bloc, below=of perm, text width=6cm, draw=medicaTeal] (tenant)
-    {Filtre \code{organization\_id} issu du jeton\\\scriptsize jamais de la requête};
-  \node[bloc, below=of tenant, text width=6cm, draw=medicaTeal] (scope)
-    {Périmètre de l'utilisateur\\\scriptsize lecture hors périmètre $\rightarrow$ \textbf{404}\\
-     \scriptsize écriture hors périmètre $\rightarrow$ \textbf{403}};
-  \node[blocvert, below=of scope, text width=6cm] (exec)
-    {Exécution et journalisation\\\scriptsize entrée \code{audit\_log} si écriture};
-
-  \foreach \a/\b in {req/jwt, jwt/user, user/perm, perm/tenant, tenant/scope, scope/exec}
-    \draw[flechevert] (\a) -- (\b);
-
-  \node[bloc, right=1.2cm of perm, text width=3.1cm, fill=medicaBg, draw=medicaRed, font=\scriptsize]
-    (refus) {Refus\\ 401 · 403 · 404\\ aucune donnée renvoyée};
-  \draw[fleche, draw=medicaRed] (perm.east) -- (refus.west);
-  \draw[fleche, draw=medicaRed] (scope.east) -| (refus.south);
-  \draw[fleche, draw=medicaRed] (jwt.east) -| (refus.north);
+\begin{tikzpicture}[node distance=0.42cm, scale=0.93, transform shape]
+  \tikzset{b/.style={bloc, text width=7.4cm, draw=medicaAccent, minimum height=0.95cm},
+           k/.style={font=\small\bfseries, text=medicaRed}}
+  \node[b, fill=medicaSoft] (req) {Requête HTTP\\\scriptsize cookie de session, et en-tête \code{X-Requested-With} sur une écriture};
+  \node[b, below=of req] (jwt) {Session valide ?\\\scriptsize signature, expiration, version du jeton};
+  \node[b, below=of jwt] (user) {Compte actif et en-tête présent ?};
+  \node[b, below=of user] (perm) {Permission exigée par la route ?};
+  \node[b, below=of perm] (val) {Données conformes au schéma ?\\\scriptsize champ inconnu ou valeur hors liste refusés};
+  \node[b, below=of val] (tenant) {Objet de la même organisation ?\\\scriptsize imposé par le dépôt};
+  \node[b, below=of tenant] (scope) {Objet dans le périmètre ?\\\scriptsize imposé par le dépôt};
+  \node[blocsombre, text width=7.4cm, below=of scope] (exec) {Exécution et ligne d'audit\\\scriptsize dans la même transaction};
+  \foreach \a/\b in {req/jwt, jwt/user, user/perm, perm/val, val/tenant, tenant/scope, scope/exec}
+    \draw[flecheaccent] (\a) -- (\b);
+  \foreach \n/\c in {jwt/401, user/403, perm/403, val/422, tenant/404, scope/{404 en lecture, 403 en écriture}} {
+    \node[k, anchor=west] (k\n) at ([xshift=1.2cm]\n.east) {\c};
+    \draw[refus] (\n.east) -- (k\n.west);
+  }
 \end{tikzpicture}
 \caption{Contrôles traversés par toute requête authentifiée}
 \label{fig:securite}
 \end{figure}
 
-\subsection{Authentification}
+Deux questions différentes sont posées à deux endroits. \emph{A-t-il le droit de faire
+cette action ?} C'est la permission, vérifiée par la route. \emph{Sur cet objet-là ?}
+C'est le périmètre, imposé par le dépôt.
 
-Les mots de passe sont hachés avec bcrypt ; aucun mot de passe en clair n'est stocké ni
-journalisé. La connexion émet un jeton JWT signé en HS256, dont la charge utile contient
-l'identifiant de l'utilisateur, celui de son organisation, son rôle principal, la date
-d'émission et la date d'expiration. La durée de validité par défaut est de 720~minutes.
+\subsection{Session et connexion}
 
-Deux points de configuration méritent attention avant une mise en production : la clé de
-signature porte une valeur par défaut explicitement nommée
-\code{dev-secret-key-change-me}, et le compte superutilisateur initial a un mot de passe
-par défaut. Les deux doivent être redéfinis par variable d'environnement.
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.93, transform shape]
+  \node[part] (n) at (0,0) {Navigateur};
+  \node[part] (a) at (7.6,0) {API};
+  \node[part] (b) at (13,0) {PostgreSQL};
+  \foreach \n in {n,a,b} \draw[vie] (\n.south) -- ++(0,-8.6);
+  \draw[msg] (0,-1.0) -- node[txt] {adresse et mot de passe} (7.6,-1.0);
+  \draw[msg] (7.6,-1.7) -- node[txt] {échecs récents ?} (13,-1.7);
+  \draw[refus] (7.6,-2.6) -- node[txt] {trop d'échecs : 429, avec le délai d'attente} (0,-2.6);
+  \draw[refus] (7.6,-3.5) -- node[txt] {compte inconnu ou mot de passe faux : 401 identique} (0,-3.5);
+  \draw[msg] (7.6,-3.9) -- node[txt] {échec enregistré} (13,-3.9);
+  \draw[retour, draw=medicaTeal] (7.6,-4.9) -- node[txt] {accepté : cookie de session de 2 heures} (0,-4.9);
+  \draw[msg] (7.6,-5.3) -- node[txt] {connexion journalisée} (13,-5.3);
+  \draw[draw=medicaBorder] (-1.4,-5.9) -- (14.3,-5.9);
+  \draw[msg] (0,-6.5) -- node[txt] {requêtes suivantes, avec le cookie} (7.6,-6.5);
+  \draw[msg] (7.6,-7.2) -- node[txt] {version du jeton ?} (13,-7.2);
+  \draw[retour] (7.6,-8.1) -- node[txt] {réponse, cookie renouvelé passé la moitié de sa durée} (0,-8.1);
+\end{tikzpicture}
+\caption{Ouverture et prolongation d'une session}
+\label{fig:sequence-connexion}
+\end{figure}
 
-\subsection{Autorisation}
+Chaque choix répond à un risque précis.
 
-L'autorisation repose sur deux dépendances FastAPI centrales.
-\code{require\_permission} vérifie qu'un utilisateur détient une permission et lève 403
-sinon. \code{get\_scoped\_or\_404} charge une entité en appliquant simultanément le
-filtre de tenant et le filtre de périmètre.
+\begin{longtable}{@{}L{5.4cm} L{8.8cm}@{}}
+\caption{Risques liés à la session et réponses apportées}
+\label{tab:risques-session}\\
+\toprule
+\textbf{Risque} & \textbf{Réponse} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Risque} & \textbf{Réponse} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Vol de session par un script
+& Cookie \code{httpOnly} : aucun script ne peut le lire. \\
+Requête forgée par un autre site
+& Cookie \code{SameSite=Strict}, et en-tête \code{X-Requested-With} exigé sur chaque
+  écriture. \\
+Session encore ouverte après un changement de mot de passe ou une désactivation
+& Le jeton porte le numéro de version du compte. L'augmenter ferme toutes les sessions. \\
+Essais de mots de passe
+& Cinq échecs par compte et adresse, cinquante par adresse, en quinze minutes. Les
+  compteurs sont en base et survivent à un redémarrage. \\
+Recherche de comptes existants
+& Même message et même durée de réponse pour un compte inconnu et un mot de passe faux. \\
+Mise en service avec une clé connue
+& L'API refuse de démarrer si la clé manque, est publique ou compte moins de
+  32~caractères. \\
+\end{longtable}
+
+Les mots de passe sont hachés avec bcrypt ; aucun n'est stocké ni journalisé en clair.
+La production est le réglage par défaut : oublier de déclarer l'environnement ferme la
+documentation interactive et les comptes de démonstration, au lieu de les exposer.
+
+\subsection{Autorisation et périmètre}
 
 Le choix des codes de retour est délibéré. Une lecture hors périmètre répond~404, non
 403 : répondre 403 confirmerait l'existence de la ressource, ce qui constitue déjà une
-fuite d'information. Une écriture hors périmètre répond 403, car l'utilisateur voit
-l'objet mais n'a pas le droit d'agir dessus.
+fuite d'information. Une écriture hors périmètre, mais dans sa propre organisation,
+répond 403 avec la raison.
+
+\begin{lstlisting}[language=Python, caption={Une route : elle déclare sa permission et délègue tout le reste}, label={lst:route}]
+UPDATE = allow("opportunity.update")
+
+@router.patch("/{opportunity_id}", response_model=OpportunityOut,
+              dependencies=UPDATE, summary="Modifier")
+def update_opportunity(opportunity_id: int, payload: OpportunityUpdate,
+                       ctx: Ctx) -> Opportunity:
+    return opportunities.update(ctx, opportunity_id,
+                                payload.model_dump(exclude_unset=True))
+\end{lstlisting}
+
+Deux règles complètent le dispositif. Personne n'augmente ses propres droits : on ne
+modifie ni ses rôles, ni un rôle que l'on porte. Et les données financières suivent
+\code{finance.read} : sans cette permission, coûts, gains et ROI sont retirés des fiches,
+des versions enregistrées et de la page imprimable.
 
 \begin{remarque}[Le frontend ne protège rien]
 Le masquage d'un bouton dans l'interface n'est pas un contrôle d'accès. Il améliore
@@ -605,20 +671,37 @@ directement, sans passer par l'interface, précisément pour vérifier ce point.
 
 \subsection{Isolation entre organisations}
 
-L'identifiant d'organisation est lu dans le jeton, jamais dans le corps ou les
-paramètres de la requête. Un utilisateur ne peut donc pas se déclarer membre d'une autre
-organisation, même en forgeant sa requête, sans forger le jeton, ce qui exigerait la clé
-de signature.
-
-La permission \code{platform.admin} est la seule à franchir cette frontière. Elle ne
-peut pas être placée par un administrateur d'entreprise dans un rôle qu'il crée : une
-vérification explicite l'en empêche.
+L'organisation est celle du compte connecté. Elle ne figure ni dans le jeton ni dans la
+requête : il n'y a donc rien à falsifier. Connaître l'identifiant d'une ressource d'une
+autre organisation ne sert à rien, la réponse est 404 dans tous les cas, y compris pour
+l'administrateur Medicacom. Un administrateur d'entreprise ne peut ni s'attribuer ce
+rôle, ni placer sa permission dans un rôle qu'il crée, ni toucher à son compte.
 
 \subsection{Traçabilité}
 
 Toute écriture significative produit une entrée dans \code{audit\_log}, conservant
-l'auteur, son adresse électronique au moment de l'action, l'horodatage, le type et
-l'identifiant de l'entité, un libellé lisible, l'ancienne et la nouvelle valeur en JSON,
-et l'adresse IP. L'API n'expose aucune mise à jour ni suppression sur cette table : le
-journal est en insertion seule. L'adresse électronique est dupliquée dans l'entrée
-précisément pour que la trace reste lisible si le compte est supprimé par la suite.
+l'auteur, son adresse électronique au moment de l'action, l'horodatage, l'entité, les
+champs modifiés avec leur ancienne et leur nouvelle valeur, et l'adresse IP. La
+modification et sa trace partagent la même transaction : l'une n'existe jamais sans
+l'autre. L'API n'expose aucune mise à jour ni suppression sur cette table.
+
+Cette garantie vaut pour l'application. Un accès direct à PostgreSQL permettrait encore
+de modifier le journal ; l'empêcher relèverait de droits propres à la base.
+
+\subsection{Ce que la revue de sécurité a corrigé}
+
+La première version passait ses 112~tests. Une revue du code, menée en cherchant à
+contourner chaque règle, a pourtant trouvé des failles réelles. Les plus graves :
+
+\begin{itemize}
+  \item un administrateur d'entreprise pouvait prendre le contrôle du compte de
+    l'administrateur de la plateforme ;
+  \item plusieurs routes de lecture oubliaient le filtre de département ;
+  \item le statut d'un dossier pouvait être fixé à «~approuvé~» par une simple
+    modification, sans passer par le comité.
+\end{itemize}
+
+Chaque faille a d'abord été reproduite par un test en échec, puis corrigée. Ces tests
+forment aujourd'hui un fichier à part, \code{test\_security\_regressions.py}. La leçon
+est nette : une suite de tests verte prouve que ce qu'on a pensé à vérifier fonctionne,
+rien de plus.

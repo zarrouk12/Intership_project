@@ -1,4 +1,5 @@
 """Import centralise des modeles (necessaire pour Alembic autogenerate)."""
+from app.models.architecture import KPI, Application, DataSource, Process  # noqa: F401
 from app.models.base import (  # noqa: F401
     AIType,
     ApprovalDecision,
@@ -9,19 +10,16 @@ from app.models.base import (  # noqa: F401
     RiskLevel,
     TimestampMixin,
 )
-from app.models.organization import Department, Organization, Site  # noqa: F401
-from app.models.rbac import (  # noqa: F401
-    Permission,
-    Role,
-    User,
-    role_permission,
-    user_department,
-    user_role,
-    user_site,
-)
 from app.models.diagnostic import Assessment, AssessmentResponse  # noqa: F401
-from app.models.architecture import KPI, Application, DataSource, Process  # noqa: F401
+from app.models.governance import (  # noqa: F401
+    Approval,
+    AuditLog,
+    Document,
+    Notification,
+    Version,
+)
 from app.models.opportunity import AIRecommendation, Dependency, Opportunity  # noqa: F401
+from app.models.organization import Department, Organization, Site  # noqa: F401
 from app.models.project import (  # noqa: F401
     Issue,
     Milestone,
@@ -31,14 +29,16 @@ from app.models.project import (  # noqa: F401
     Stage,
     Task,
 )
-from app.models.value import Benefit, Cost, Measurement  # noqa: F401
-from app.models.governance import (  # noqa: F401
-    Approval,
-    AuditLog,
-    Document,
-    Notification,
-    Version,
+from app.models.rbac import (  # noqa: F401
+    Permission,
+    Role,
+    User,
+    role_permission,
+    user_department,
+    user_role,
+    user_site,
 )
+from app.models.value import Benefit, Cost, Measurement  # noqa: F401
 
 __all__ = [
     "Organization",

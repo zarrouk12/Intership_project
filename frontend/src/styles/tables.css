@@ -1,0 +1,197 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th {
+  padding: 0 20px 0 0;
+  border-bottom: 1px solid var(--border-strong);
+  color: var(--muted);
+  font-weight: 500;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+.table th button {
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  white-space: nowrap;
+}
+
+.table th:not(:has(button)) {
+  height: 36px;
+  vertical-align: middle;
+}
+
+.table th button:hover,
+.table th[aria-sort] {
+  color: var(--text);
+}
+
+.table th button span {
+  display: inline-block;
+  width: 14px;
+  font-size: 0.6em;
+  text-align: right;
+}
+
+.table td {
+  padding: 10px 20px 10px 0;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.table .numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.table td.numeric,
+.nowrap {
+  white-space: nowrap;
+}
+
+.table :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.table th:first-child {
+  min-width: 240px;
+}
+
+.table td:first-child strong,
+.table td:first-child span {
+  display: block;
+}
+
+.table td:first-child strong {
+  font-weight: 500;
+}
+
+.table td:first-child span {
+  color: var(--muted);
+}
+
+/* Le lien de la première colonne couvre toute la ligne. */
+.table .opens {
+  position: relative;
+}
+
+.row-link {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.row-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.table .opens:hover {
+  background: var(--sunken);
+}
+
+.row-link:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.table .opens :is(details, td a) {
+  position: relative;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.pager span {
+  margin-right: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.changes li {
+  overflow-wrap: anywhere;
+}
+
+.changes del {
+  color: var(--muted);
+}
+
+.changes ins {
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.changes summary {
+  color: var(--accent-dark);
+  cursor: pointer;
+}
+
+/* Colonnes secondaires : la fiche les donne aussi. */
+@media (max-width: 1400px) {
+  .table .wide {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+  }
+
+  /* Chaque valeur porte son intitulé : la ligne de titres disparaît. */
+  .table thead {
+    display: none;
+  }
+
+  .table tr {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .table tbody {
+    border-top: 1px solid var(--border);
+  }
+
+  .table td,
+  .table td.numeric {
+    padding: 2px 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .table td:not(:first-child) {
+    display: grid;
+    grid-template-columns: 130px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .table td:not(:first-child)::before {
+    content: attr(data-label);
+    color: var(--muted);
+  }
+
+  .table td:first-child {
+    margin-bottom: 4px;
+  }
+
+  .table td:empty {
+    display: none;
+  }
+}

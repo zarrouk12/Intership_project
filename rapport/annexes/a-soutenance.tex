@@ -18,12 +18,13 @@ Trois terminaux, dans cet ordre.
 \begin{enumerate}
   \item \textbf{Base de données.} Vérifier que PostgreSQL est démarré et que la base
     \code{medicacom} existe.
-  \item \textbf{Backend.} Depuis \code{backend/}, activer l'environnement virtuel puis
-    lancer le serveur sur le port~8000. Sous PowerShell, l'activation se fait avec
-    \code{.\textbackslash.venv\textbackslash Scripts\textbackslash Activate.ps1} ; sous
-    Git~Bash, avec \code{source .venv/Scripts/activate}. La confusion entre les deux
-    syntaxes est la cause la plus fréquente de l'erreur
-    « \code{uvicorn} n'est pas reconnu ».
+  \item \textbf{Backend.} Copier \code{backend/.env.example} en \code{backend/.env}. Ce
+    fichier déclare l'environnement de développement et le mode démonstration : sans lui,
+    l'API applique les règles de production et refuse de démarrer sans clé de signature.
+    Activer ensuite l'environnement virtuel, avec
+    \code{.\textbackslash .venv\textbackslash Scripts\textbackslash Activate.ps1} sous
+    PowerShell ou \code{source .venv/Scripts/activate} sous Git~Bash, puis lancer le
+    serveur sur le port~8000.
   \item \textbf{Frontend.} Depuis \code{frontend/}, \code{npm run dev}. L'interface
     répond sur le port~5173.
 \end{enumerate}
@@ -31,9 +32,12 @@ Trois terminaux, dans cet ordre.
 Ouvrir un onglet supplémentaire sur \code{http://localhost:8000/docs}. La documentation
 interactive de l'API est utile si le jury demande une preuve côté serveur.
 
+Partir d'un jeu de données neuf : le classement et les chiffres cités ci-dessous
+supposent qu'aucune opportunité n'a été ajoutée auparavant.
+
 \subsection{Comptes de démonstration}
 
-Tous les comptes ci-dessous partagent le mot de passe défini par la variable
+Tous ces comptes partagent le mot de passe défini par la variable
 \code{DEMO\_PASSWORD}. Ils sont réservés au développement et à la démonstration.
 
 \begin{table}[H]
@@ -41,29 +45,29 @@ Tous les comptes ci-dessous partagent le mot de passe défini par la variable
 \caption{Comptes du jeu de démonstration}
 \label{tab:comptes}
 \small
-\begin{tabular}{@{}L{5.3cm} L{3.4cm} L{5.1cm}@{}}
+\begin{tabular}{@{}L{5.6cm} L{3.3cm} L{4.9cm}@{}}
 \toprule
 \textbf{Adresse} & \textbf{Rôle} & \textbf{Écran d'accueil} \\
 \midrule
-admin@medicacom.com            & Admin. Medicacom & Administration \\
+admin@medicacom.com            & Admin. Medicacom & Vue Direction \\
 admin.entreprise@medicacom.com & Admin. entreprise & Administration \\
-marwen.b@medicacom.com         & Direction Générale & Tableau de bord Direction \\
-l.trabelsi@medicacom.com       & Resp. département & Tableau de bord Département \\
-h.gharbi@medicacom.com         & Resp. département & Tableau de bord Département \\
-c.lambert@medicacom.com        & Resp. département & Tableau de bord Département \\
+marwen.b@medicacom.com         & Direction Générale & Vue Direction \\
+l.trabelsi@medicacom.com       & Resp. département & Vue Département \\
+h.gharbi@medicacom.com         & Resp. département & Vue Département \\
+c.lambert@medicacom.com        & Resp. département & Vue Département \\
 a.rousseau@medicacom.com       & Contributeur métier & Opportunités \\
-k.zouari@medicacom.com         & DSI / Architecte & Architecture \& données \\
-n.hamdi@medicacom.com          & Data Office & Architecture \& données \\
-y.benali@medicacom.com         & AI Lead & Portefeuille \\
-m.dupuis@medicacom.com         & Finance & Valeur \& ROI \\
-f.moreau@medicacom.com         & PMO & Portefeuille \\
-audit@medicacom.com            & Auditeur & Portefeuille \\
+k.zouari@medicacom.com         & DSI / Architecte & Vue Département \\
+n.hamdi@medicacom.com          & Data Office & Vue Département \\
+y.benali@medicacom.com         & AI Lead & Vue Département \\
+m.dupuis@medicacom.com         & Finance & Vue Département \\
+f.moreau@medicacom.com         & PMO & Vue Département \\
+audit@medicacom.com            & Auditeur & Vue Département \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 % =====================================================================
-\section{Déroulé de démonstration (10 à 15 minutes)}
+\section{Déroulé de démonstration (15 minutes environ)}
 
 \subsection*{Séquence 1 — Connexion et parcours (1 min 30)}
 
@@ -80,43 +84,42 @@ Direction Générale.
 
 \subsection*{Séquence 2 — Tableau de bord Direction (1 min 30)}
 
-\textbf{Où :} écran d'accueil.\quad\textbf{Quoi :} montrer les quatre indicateurs, puis
-la matrice Impact~$\times$~Faisabilité.
+\textbf{Où :} écran d'accueil.\quad\textbf{Quoi :} montrer les cinq indicateurs, la courbe
+de rentabilité, puis la matrice Impact~$\times$~Faisabilité.
 
 \begin{oral}
-Ces quatre chiffres ne sont pas saisis. Ils sont agrégés à la demande depuis les
+Ces chiffres ne sont pas saisis. Ils sont agrégés à la demande depuis les
 projets, les coûts et les bénéfices. Le ROI de portefeuille rapporte les gains cumulés
-sur trois ans au coût total de possession. Dans la matrice, chaque bulle est une
-opportunité ; sa taille est le bénéfice annuel attendu, et le quadrant supérieur droit
+sur trois ans au coût total de possession, et la courbe montre que l'investissement est
+récupéré en onze mois. Dans la matrice, chaque bulle est une opportunité ; sa taille est le bénéfice annuel attendu, et le quadrant supérieur droit
 est ce que l'organisation devrait lancer en premier.
 \end{oral}
 
 \subsection*{Séquence 3 — Diagnostic et readiness (2 min)}
 
-\textbf{Où :} menu \emph{Diagnostic}.\quad\textbf{Quoi :} montrer la jauge, les deux
-bandeaux d'alerte, puis descendre jusqu'au tableau des preuves.
+\textbf{Où :} menu \emph{Diagnostic}.\quad\textbf{Quoi :} montrer la jauge, le profil
+et son seuil, puis descendre jusqu'aux preuves.
 
 \begin{oral}
 Le readiness est le point de départ. Chaque dimension est notée de 0 à 5, pondérée par
 son importance et par la confiance que le répondant accorde à sa propre réponse. Cette
 confiance intervient au numérateur et au dénominateur, donc une réponse mal étayée ne
-fausse le score dans aucun sens. Les deux dimensions en ambre sont bloquantes : sous le
-seuil et marquées critiques, elles interdisent un passage en production. Et chaque note
+fausse le score dans aucun sens. Trois dimensions sont sous le seuil ; les deux qui
+sont aussi marquées critiques sont bloquantes, et déconseillent un passage en production. Et chaque note
 est adossée à une preuve — c'est ce qui rend le diagnostic auditable.
 \end{oral}
 
-\textbf{Action facultative :} ouvrir « Poursuivre le diagnostic », modifier une note,
+\textbf{Action facultative :} ouvrir «~Compléter le diagnostic~», modifier une note,
 enregistrer, montrer que le score bouge.
 
 \subsection*{Séquence 4 — Opportunité et qualification (2 min 30)}
 
-\textbf{Où :} menu \emph{Opportunités}, puis « Nouvelle opportunité ».\quad
+\textbf{Où :} menu \emph{Opportunités}, puis «~Nouvelle opportunité~».\quad
 \textbf{Quoi :} d'abord signaler le bandeau de doublons, puis créer une opportunité.
 
 \begin{oral}
-Le bandeau ambre est un apport du croisement interservices : deux départements ont
-exprimé un besoin très proche sans le savoir, et la plateforme les rapproche sur leurs
-termes partagés. Sans cet écran, les deux projets seraient financés séparément.
+Le bandeau est un apport du croisement interservices : deux besoins très proches ont été
+saisis séparément, et la plateforme les rapproche sur leurs termes partagés. Sans cet écran, les deux projets seraient financés séparément.
 
 Je crée maintenant une opportunité. Ce questionnaire n'est pas décoratif : chaque
 réponse est un fait d'entrée du moteur. Je déclare des données disponibles mais non
@@ -127,15 +130,15 @@ plateforme, il n'existe pas d'opportunité non qualifiée.
 
 \subsection*{Séquence 5 — Portefeuille et repriorisation (2 min)}
 
-\textbf{Où :} menu \emph{Portefeuille}, puis « Recalculer la priorisation ».
+\textbf{Où :} menu \emph{Portefeuille}, puis «~Régler les critères~».
 
 \begin{oral}
 Le score de chaque ligne combine six critères pondérés, moins une pénalité de risque
 proportionnelle au produit probabilité par impact. Le rang et la vague en découlent.
 
 Si la Direction décide que le contexte impose de privilégier l'impact financier, elle
-pousse ce curseur et relance le calcul. Je le fais : douze opportunités changent de
-rang. Et ce changement de pondération est lui-même tracé dans le journal d'audit, avec
+pousse ce curseur et relance le calcul. Je le fais, curseur au maximum : neuf
+opportunités changent de rang. Et ce changement de pondération est lui-même tracé dans le journal d'audit, avec
 l'ancienne et la nouvelle grille.
 \end{oral}
 
@@ -145,15 +148,28 @@ l'ancienne et la nouvelle grille.
 
 \begin{oral}
 C'est le livrable que reçoit un comité d'investissement. Trois choses le distinguent
-d'une présentation classique. D'abord, la recommandation est justifiée : les pastilles
-sont les règles satisfaites, et l'alternative écartée est nommée avec son motif.
+d'une présentation classique. D'abord, la recommandation est justifiée : les règles
+satisfaites sont listées, et les solutions écartées sont nommées avec leur motif.
 Ensuite, le score dans la colonne de droite est décomposé critère par critère, pénalité
 de risque comprise. Enfin, les garde-fous sont générés automatiquement : sur une
 opportunité en périmètre GxP, la plateforme ajoute la validation informatique, la
 traçabilité ALCOA+ et la revue humaine obligatoire.
 \end{oral}
 
-\subsection*{Séquence 7 — Changement de rôle (2 min)}
+\subsection*{Séquence 7 — Comité et projet (2 min)}
+
+\textbf{Où :} menu \emph{Notifications}, ouvrir la fiche en attente, puis «~Approuver~».\quad
+\textbf{Quoi :} approuver, suivre le lien vers le projet créé, montrer ses cinq phases.
+
+\begin{oral}
+Une fiche attend la décision du comité, et la Direction en est prévenue ici. Je lis la
+version soumise : elle est figée, l'auteur ne peut plus la modifier. J'approuve. Le projet
+est créé dans la même opération, avec ses cinq phases, et l'auteur reçoit une
+notification. Il n'existe aucun autre moyen d'ouvrir un projet à partir de ce dossier. À
+partir de maintenant, il avancera de gate en gate, sans pouvoir sauter une étape.
+\end{oral}
+
+\subsection*{Séquence 8 — Changement de rôle (2 min)}
 
 \textbf{Où :} se déconnecter, se reconnecter avec \code{l.trabelsi@medicacom.com}.
 
@@ -168,15 +184,16 @@ ressource existe. Quarante tests vérifient ce comportement rôle par rôle, en 
 l'API sans passer par l'interface.
 \end{oral}
 
-\subsection*{Séquence 8 — Valeur et audit (1 min 30)}
+\subsection*{Séquence 9 — Valeur et audit (1 min 30)}
 
-\textbf{Où :} menus \emph{Valeur \& ROI} puis \emph{Journal d'audit}.
+\textbf{Où :} menus \emph{Valeur et ROI} puis \emph{Journal d'audit}, avec le compte de
+la Direction.
 
 \begin{oral}
 L'écran Valeur ferme la boucle : le business case ne sert plus seulement à obtenir un
 budget, il compare la valeur promise à la valeur mesurée.
 
-Et le journal répond à la question « pourquoi cette décision ? » six mois plus tard.
+Et le journal, où figure déjà l'approbation de tout à l'heure, répond à la question «~pourquoi cette décision ?~» six mois plus tard.
 Chaque modification laisse son auteur, sa date, l'ancienne et la nouvelle valeur. Point
 important : il n'existe aucun moyen, ni par l'interface ni par l'API, de modifier ou de
 supprimer une entrée. Le journal est en insertion seule, ce qui est une exigence directe
@@ -186,8 +203,8 @@ du contexte pharmaceutique.
 \subsection*{Conclusion orale (30 s)}
 
 \begin{oral}
-Un dernier point, qui est aussi le plus important. Le produit s'appelle « AOI
-Transformation » et recommande des solutions d'intelligence artificielle. Il n'en
+Un dernier point, qui est aussi le plus important. Le produit s'appelle «~AOI
+Transformation~» et recommande des solutions d'intelligence artificielle. Il n'en
 contient aucune. Le moteur qui produit ces recommandations est un système à base de
 règles pondérées, écrites par un expert, entièrement déterministe. C'est un choix
 assumé : sans historique de décisions, un modèle n'aurait rien à apprendre, et en
@@ -290,11 +307,10 @@ bloqué sur la vérité terrain est plus utile qu'une simple absence.
 
 \textbf{14. Comment garantissez-vous qu'une organisation ne voit pas les données d'une
 autre ?}\\
-L'identifiant d'organisation est lu dans le jeton signé, jamais dans le corps ou les
-paramètres de la requête. Un utilisateur ne peut donc pas se déclarer membre d'une autre
-organisation sans forger le jeton, ce qui exigerait la clé de signature. Treize tests
-construisent une seconde organisation complète et vérifient qu'aucune lecture, écriture,
-suppression ou affectation ne traverse la frontière.
+L'organisation est celle du compte connecté. Elle ne figure ni dans le jeton ni dans la
+requête, il n'y a donc rien à falsifier. La couche d'accès aux données l'ajoute à chaque
+lecture. Treize tests construisent une seconde organisation complète et vérifient
+qu'aucune lecture, écriture, suppression ou affectation ne traverse la frontière.
 
 \textbf{15. Pourquoi 404 et non 403 pour une ressource hors périmètre ?}\\
 Répondre 403 confirmerait que la ressource existe, ce qui est déjà une fuite. En
@@ -309,13 +325,13 @@ c'est ainsi qu'un attaquant procéderait.
 
 \textbf{17. Un administrateur d'entreprise peut-il devenir administrateur de la
 plateforme ?}\\
-Non. La permission \code{platform.admin} est la seule à franchir la frontière entre
-organisations, et une vérification explicite empêche un administrateur d'entreprise de
-se l'attribuer ou de la placer dans un rôle qu'il crée. Deux tests couvrent ces deux
-chemins.
+Non. Il ne peut ni s'attribuer ce rôle, ni placer la permission \code{platform.admin} dans
+un rôle qu'il crée, ni modifier le compte de l'administrateur de la plateforme. Ce dernier
+chemin existait dans la première version : il aurait suffi de changer son mot de passe. La
+revue de sécurité l'a trouvé, et un test le garde fermé.
 
 \textbf{18. Comment les mots de passe sont-ils stockés ?}\\
-Hachés avec bcrypt via passlib. Aucun mot de passe en clair n'est stocké ni journalisé.
+Hachés avec bcrypt. Aucun mot de passe en clair n'est stocké ni journalisé.
 Les comptes de démonstration partagent un mot de passe lu d'une variable
 d'environnement, jamais écrit dans le code de l'interface.
 
@@ -323,14 +339,14 @@ d'environnement, jamais écrit dans le code de l'interface.
 L'API n'expose aucune route de mise à jour ni de suppression sur cette table. La
 traçabilité repose donc sur l'absence de chemin d'écriture, pas sur une permission qu'on
 pourrait accorder par erreur. La table est aussi dépourvue de clés étrangères, pour
-qu'une trace survive à la suppression de l'entité qu'elle décrit.
+qu'une trace survive à la suppression de l'entité qu'elle décrit. La limite est connue :
+un accès direct à PostgreSQL permettrait encore de la modifier.
 
 \textbf{20. Quelles faiblesses de sécurité connaissez-vous dans la version actuelle ?}\\
-Trois, assumées. La clé de signature et le mot de passe du superutilisateur ont des
-valeurs par défaut à redéfinir avant production. Il n'existe ni jeton de
-rafraîchissement ni liste de révocation, donc un jeton volé reste exploitable jusqu'à
-son expiration. Et il n'y a pas d'authentification à deux facteurs, ce qui serait
-attendu en périmètre réglementé.
+Quatre, assumées. Il n'y a pas d'authentification à deux facteurs, ce qui serait attendu
+en périmètre réglementé. Un mot de passe oublié suppose l'intervention d'un
+administrateur. Le journal n'est protégé que par l'application, pas contre un accès direct
+à la base. Et le HTTPS doit être fourni par un proxy placé devant l'application.
 
 \subsection*{Sur l'architecture et le code}
 
@@ -338,18 +354,19 @@ attendu en périmètre réglementé.
 Pour trois propriétés utiles ici : la validation des entrées adossée à Pydantic, la
 documentation OpenAPI générée automatiquement — précieuse pour démontrer le
 comportement de l'API — et le système d'injection de dépendances, qui a permis de
-centraliser l'autorisation en deux fonctions plutôt que de la disperser dans 99~routes.
+centraliser l'autorisation en deux fonctions plutôt que de la disperser dans 105~routes.
 
 \textbf{22. Pourquoi séparer les services des routers ?}\\
-Pour que les formules soient testables sans serveur ni base de données. C'est ce qui a
-permis de corriger le calcul du payback et la sémantique du readiness tard dans le
-projet sans redouter de régression.
+Pour deux raisons. Les règles pures, dans \code{domain/}, se testent sans serveur ni base :
+c'est ce qui a permis de corriger tard le calcul du payback. Et les requêtes, dans
+\code{repositories/}, ne peuvent pas être écrites sans le périmètre de l'utilisateur :
+c'est ce qui empêche une route d'oublier le filtre de département. Un test automatique
+refuse tout import qui contournerait ces couches.
 
 \textbf{23. Comment gérez-vous l'évolution du schéma ?}\\
-Par trois migrations Alembic versionnées, écrites pour s'appliquer sur une base déjà
-peuplée. La troisième, qui a introduit les périmètres, crée les colonnes avec une valeur
-par défaut le temps de la reprise, recopie les rattachements existants, puis retire la
-valeur par défaut.
+Par cinq migrations Alembic versionnées, écrites pour s'appliquer sur une base déjà
+peuplée. La quatrième, par exemple, renumérote les codes d'opportunité en double avant de
+poser la contrainte d'unicité qui les interdit.
 
 \textbf{24. Pourquoi la table utilisateur s'appelle-t-elle \code{app\_user} ?}\\
 Parce que \code{user} est un mot réservé en PostgreSQL.
@@ -364,15 +381,15 @@ conception initial.
 \subsection*{Sur le périmètre livré}
 
 \textbf{26. Tous les modules du cahier des charges sont-ils terminés ?}\\
-Neuf sur douze le sont. Trois ne le sont que partiellement, et le rapport les détaille :
-l'export de la fiche projet produit du HTML imprimable et non un fichier \code{.docx},
-le suivi de projet dispose de son API mais pas de son écran dédié, et les notifications
-sont persistées sans panneau de consultation.
+Onze sur douze le sont. Le module M8, la fiche projet, est complet à une exception près :
+il n'y a pas d'export dans un format bureautique modifiable. Le rapport le signale, de même
+que des limites plus ponctuelles, comme la suspension d'un projet, possible par l'API mais
+pas encore par l'interface.
 
-\textbf{27. Le bouton dit « Export Word / PDF » — est-ce exact ?}\\
-Non, et c'est signalé comme tel dans le rapport. L'API renvoie du JSON et une page HTML
-mise en page pour l'impression. L'utilisateur obtient un PDF via son navigateur, mais
-aucun fichier Word n'est généré. Le libellé est en avance sur la fonction.
+\textbf{27. Peut-on exporter la fiche en Word ou en PDF ?}\\
+En PDF, oui, par l'impression du navigateur : le bouton «~Version imprimable~» ouvre une
+page mise en forme pour cela. En Word, non. Le libellé du bouton dit exactement ce qu'il
+fait.
 
 \textbf{28. Qu'est-ce qui a été le plus difficile ?}\\
 La reprise du contrôle d'accès. La première version ne comptait que dix permissions,
@@ -382,10 +399,10 @@ organisation. Le durcissement a porté le catalogue à 41~permissions et introdu
 notion de périmètre, sans casser les modules existants.
 
 \textbf{29. Comment avez-vous validé que le durcissement ne cassait rien ?}\\
-Par une suite de 112~tests, dont 40 couvrent le comportement de chaque rôle et 4 sont
-des garde-fous structurels qui parcourent la table de routage pour vérifier qu'aucun
-endpoint n'est exposé sans contrôle et qu'aucune dépendance d'autorisation n'a été
-silencieusement transformée en paramètre de requête.
+Par une suite de 216~tests, dont 40 couvrent le comportement de chaque rôle et 46 rejouent
+les failles trouvées en revue, complétée par 14~parcours dans un navigateur. Pour vérifier
+que ces parcours savent échouer, neuf protections ont été retirées une à une : le scénario
+correspondant est passé au rouge à chaque fois.
 
 \textbf{30. Que feriez-vous différemment en recommençant ?}\\
 Je concevrais le modèle de permissions avant les fonctionnalités, et non après. Le

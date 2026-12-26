@@ -9,16 +9,17 @@ de les reconstruire.
 from __future__ import annotations
 
 import argparse
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.database import Base, SessionLocal, engine
+from app.core.database import SessionLocal
 from app.core.rbac import PERMISSIONS as PERMISSION_CATALOG
 from app.core.rbac import ROLE_TEMPLATES, ScopeLevel
 from app.core.security import hash_password
+from app.domain import recommendation, scoring
 from app.models import (
     KPI,
     AIRecommendation,
@@ -51,11 +52,11 @@ from app.models import (
     User,
     Version,
 )
-from app.models.base import AIType, Phase, RiskLevel
-from app.services import recommendation, scoring
+from app.models.base import Phase, RiskLevel
 
 ORG_CODE = "MEDICACOM"
-TODAY = date(2026, 9, 24)
+# La démonstration vit au présent : échéances et relevés se placent autour du jour du seed.
+TODAY = date.today()
 
 
 # ======================================================================================
@@ -85,7 +86,7 @@ DEPARTMENTS = [
 
 # Un compte par role fonctionnel, rattache a un departement et a un site coherents.
 # (email, nom, fonction, departement principal, departements couverts, sites, roles)
-DEMO_PASSWORD = "medicacom2026"
+DEMO_PASSWORD = settings.DEMO_PASSWORD
 
 USERS = [
     ("marwen.b@medicacom.com", "Marwen B.", "Directeur IA", "ITD", ["ITD"], ["TUN"], ["direction"]),
@@ -568,7 +569,7 @@ def _reset(db: Session, org: Organization) -> None:
     db.flush()
 
 
-def _permissions(db: Session) -> dict[str, Permission]:
+def sync_permissions(db: Session) -> dict[str, Permission]:
     """Synchronise le catalogue de permissions avec la base.
 
     Les permissions sont globales a la plateforme : seuls les roles, qui les regroupent,
@@ -599,7 +600,7 @@ def _permissions(db: Session) -> dict[str, Permission]:
     return existing
 
 
-def _roles(db: Session, org: Organization, permissions: dict[str, Permission]) -> dict[str, Role]:
+def sync_roles(db: Session, org: Organization, permissions: dict[str, Permission]) -> dict[str, Role]:
     """Instancie les onze roles fonctionnels pour l'organisation."""
     roles: dict[str, Role] = {}
     for template in ROLE_TEMPLATES:
@@ -621,7 +622,7 @@ def _roles(db: Session, org: Organization, permissions: dict[str, Permission]) -
 
 
 def _build(db: Session) -> Organization:
-    permissions = _permissions(db)
+    permissions = sync_permissions(db)
 
     org = db.scalar(select(Organization).where(Organization.code == ORG_CODE))
     if org is None:
@@ -663,7 +664,7 @@ def _build(db: Session) -> Organization:
     db.flush()
 
     # --- roles et utilisateurs ---
-    roles = _roles(db, org, permissions)
+    roles = sync_roles(db, org, permissions)
 
     # Le collaborateur Medicacom porte le role de plateforme : il franchit la frontiere
     # des organisations, contrairement a l'administrateur d'entreprise.
@@ -674,7 +675,7 @@ def _build(db: Session) -> Organization:
             email=settings.FIRST_SUPERUSER_EMAIL.lower(),
             full_name="Administrateur Medicacom",
             job_title="Administrateur de la plateforme",
-            hashed_password=hash_password(settings.FIRST_SUPERUSER_PASSWORD),
+            hashed_password=hash_password(DEMO_PASSWORD),
             is_superuser=True,
         )
         db.add(admin)
@@ -849,7 +850,8 @@ def _build(db: Session) -> Organization:
     _seed_dependencies(db, org, opportunities)
     _seed_projects(db, org, opportunities, departments)
     _seed_risks(db, org, opportunities)
-    _seed_sheet(db, org, opportunities["OPP-2026-014"], director)
+    pmo = db.scalar(select(User).where(User.email == "f.moreau@medicacom.com"))
+    _seed_sheet(db, org, opportunities["OPP-2026-017"], pmo)
     _seed_notifications(db, org, director)
     return org
 
@@ -893,13 +895,14 @@ def _seed_kpis(db: Session, org: Organization, opportunities: dict[str, Opportun
         # Trois relevés trimestriels entre la baseline et la valeur courante
         for index in range(3):
             ratio = (index + 1) / 3
+            measured_on = TODAY - timedelta(days=90 * (3 - index))
             db.add(
                 Measurement(
                     organization_id=org.id,
                     kpi_id=kpi.id,
-                    measured_on=TODAY - timedelta(days=90 * (3 - index)),
+                    measured_on=measured_on,
                     value=round(baseline + (current - baseline) * ratio, 2),
-                    period_label=f"T{index + 1} 2026",
+                    period_label=f"T{(measured_on.month - 1) // 3 + 1} {measured_on.year}",
                     source="Relevé mensuel consolidé",
                 )
             )
@@ -1053,6 +1056,17 @@ def _gate_label(phase: str) -> str:
     return f"Revue de valeur {current.lower()}"
 
 
+def _stage_dates(index: int, current_rank: int) -> tuple[dict[int, date], dict[int, date]]:
+    """Phases enchaînées, de durées variées, la phase en cours ayant commencé récemment."""
+    start = TODAY - timedelta(days=15 + (index * 13) % 40)
+    starts, ends = {current_rank: start}, {}
+    for sequence in range(current_rank - 1, -1, -1):
+        ends[sequence] = start
+        start -= timedelta(days=(25, 40, 60, 75)[sequence] + (index * 7 + sequence * 11) % 20)
+        starts[sequence] = start
+    return starts, ends
+
+
 def _seed_projects(
     db: Session,
     org: Organization,
@@ -1069,6 +1083,7 @@ def _seed_projects(
         opportunity = opportunities[code]
         budget, committed, progress = PROJECT_BUDGETS[code]
         current_rank = order[opportunity.phase]
+        starts, ends = _stage_dates(index, current_rank)
 
         project = Project(
             organization_id=org.id,
@@ -1081,8 +1096,9 @@ def _seed_projects(
             sponsor=opportunity.sponsor,
             business_owner=opportunity.business_owner,
             technical_owner=opportunity.technical_owner,
-            start_date=TODAY - timedelta(days=180 + index * 5),
-            next_gate_date=TODAY + timedelta(days=6),
+            start_date=starts[0],
+            # Une gate en retard : le cas que le suivi doit faire ressortir.
+            next_gate_date=TODAY + timedelta(days=-4 if index == 3 else 6 + (index * 11) % 50),
             next_gate_label=_gate_label(opportunity.phase),
             budget_eur=budget,
             committed_eur=committed,
@@ -1108,8 +1124,8 @@ def _seed_projects(
                 status=status,
                 gate_passed=passed,
                 gate_criteria=criteria,
-                start_date=TODAY - timedelta(days=170 - sequence * 30) if sequence <= current_rank else None,
-                end_date=TODAY - timedelta(days=150 - sequence * 30) if sequence < current_rank else None,
+                start_date=starts.get(sequence),
+                end_date=ends.get(sequence),
             )
             db.add(stage)
             db.flush()
@@ -1241,6 +1257,8 @@ def _seed_sheet(db: Session, org: Organization, opportunity: Opportunity, author
         status="soumis",
         current_version=2,
         author=author.full_name if author else "Data Office",
+        submitted_by_id=author.id if author else None,
+        submitted_at=datetime.combine(TODAY - timedelta(days=6), time(9), tzinfo=UTC),
     )
     db.add(document)
     db.flush()
@@ -1265,12 +1283,9 @@ def _seed_sheet(db: Session, org: Organization, opportunity: Opportunity, author
             organization_id=org.id,
             document_id=document.id,
             opportunity_id=opportunity.id,
-            stage_code=Phase.PILOT,
+            version_number=2,
             committee="Comité IA",
-            approver_name=author.full_name if author else "Comité IA",
-            approver_user_id=author.id if author else None,
             decision="en_attente",
-            comment="Passage en comité du 30 septembre 2026 : gate pilote vers production.",
         )
     )
     db.flush()
@@ -1278,9 +1293,9 @@ def _seed_sheet(db: Session, org: Organization, opportunity: Opportunity, author
 
 def _seed_notifications(db: Session, org: Organization, user: User | None) -> None:
     notifications = [
-        ("Gate pilote a valider", "La fiche OPP-2026-014 attend la décision du comité du 30 septembre.", "warning", "opportunity"),
+        ("Fiche à examiner en comité", "La fiche OPP-2026-017 attend votre décision.", "warning", "opportunity"),
         ("2 dimensions bloquantes", "Gouvernance data et Infrastructure IA restent sous le seuil de production.", "warning", "assessment"),
-        ("Doublon probable detecte", "Revue documentaire R&D et Synthèse de la littérature partagent le même corpus.", "info", "opportunity"),
+        ("Doublon probable détecté", "Revue documentaire R&D et Synthèse de la littérature partagent le même corpus.", "info", "opportunity"),
     ]
     for title, body, level, entity in notifications:
         db.add(
@@ -1301,7 +1316,11 @@ def _seed_notifications(db: Session, org: Organization, user: User | None) -> No
 # ======================================================================================
 
 def run(reset: bool = False) -> None:
-    Base.metadata.create_all(bind=engine)
+    if not settings.is_development or not DEMO_PASSWORD:
+        raise SystemExit(
+            "Le jeu de démonstration crée des comptes au mot de passe partagé : il exige "
+            "ENVIRONMENT=development et DEMO_PASSWORD. En production, utilisez `python -m app.bootstrap`."
+        )
     db = SessionLocal()
     try:
         org = db.scalar(select(Organization).where(Organization.code == ORG_CODE))

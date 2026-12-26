@@ -1,10 +1,13 @@
 """Point d'entree de l'API Medicacom AOI Transformation."""
 from __future__ import annotations
 
-from fastapi import APIRouter, FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+import logging
 
-from app.core.config import settings
+from fastapi import APIRouter, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DataError, IntegrityError
+
 from app.api.routers import (
     admin,
     auth,
@@ -17,6 +20,8 @@ from app.api.routers import (
     sheets,
     value,
 )
+from app.core.config import settings
+from app.core.errors import AppError
 
 DESCRIPTION = """
 Plateforme de pilotage de l'adoption de l'IA pour l'industrie pharmaceutique.
@@ -24,26 +29,58 @@ Plateforme de pilotage de l'adoption de l'IA pour l'industrie pharmaceutique.
 Parcours couvert : diagnostic TOGAF (M2/M5) -> qualification de solution (M4) ->
 priorisation (M7) -> fiche projet (M8) -> suivi du cycle de vie (M9) -> valeur et ROI (M10).
 
-Toutes les donnees metier sont cloisonnees par organisation : le jeton JWT porte
-l'identifiant du tenant et aucune requete ne peut en sortir.
+Toutes les données métier sont cloisonnées par organisation, puis bornées aux départements
+de l'utilisateur. Le navigateur s'authentifie par un cookie httpOnly ; les clients d'API,
+par un jeton obtenu sur `/auth/token`.
 """
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
     description=DESCRIPTION,
     version="1.0.0",
-    docs_url="/docs",
-    redoc_url="/redoc",
-    openapi_url=f"{settings.API_V1_PREFIX}/openapi.json",
+    docs_url="/docs" if settings.is_development else None,
+    redoc_url=None,
+    openapi_url=f"{settings.API_V1_PREFIX}/openapi.json" if settings.is_development else None,
 )
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type", "X-Requested-With"],
 )
+
+logger = logging.getLogger("medicacom")
+
+
+@app.exception_handler(AppError)
+def _app_error(_: Request, error: AppError) -> JSONResponse:
+    return JSONResponse({"detail": error.detail}, status_code=error.status_code, headers=error.headers)
+
+
+@app.exception_handler(IntegrityError)
+def _integrity_error(request: Request, error: IntegrityError) -> JSONResponse:
+    """La base refuse la donnée : c'est un conflit, dont le détail reste dans les journaux."""
+    logger.warning("Contrainte violée sur %s : %s", request.url.path, error.orig)
+    return JSONResponse({"detail": "Cette donnée en contredit une autre déjà enregistrée."}, status_code=409)
+
+
+@app.exception_handler(DataError)
+def _data_error(request: Request, error: DataError) -> JSONResponse:
+    logger.warning("Valeur refusée sur %s : %s", request.url.path, error.orig)
+    return JSONResponse({"detail": "Une valeur est trop longue ou hors limites."}, status_code=422)
+
+
+@app.middleware("http")
+async def _security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    if request.url.path.startswith(settings.API_V1_PREFIX):
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
 
 api = APIRouter(prefix=settings.API_V1_PREFIX)
 api.include_router(auth.router)

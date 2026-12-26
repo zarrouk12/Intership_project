@@ -4,360 +4,398 @@
 \chapter{Présentation des interfaces}
 \label{chap:interfaces}
 
-Ce chapitre parcourt les quatorze écrans de l'application dans l'ordre où une
-démonstration les enchaîne naturellement. Chaque écran est décrit puis accompagné d'un
-encadré \emph{Présentation orale suggérée}, directement réutilisable en soutenance.
+Ce chapitre parcourt les écrans de l'application dans l'ordre où une démonstration les
+enchaîne naturellement. Chaque écran est décrit, puis accompagné d'un encadré
+\emph{Présentation orale suggérée}, directement réutilisable en soutenance.
 
-\begin{remarque}[Insertion des captures]
-Les captures sont appelées depuis le répertoire \code{rapport/images/}. Tant qu'un
-fichier n'y figure pas, le document compile et affiche un cadre nommant l'image
-attendue. Il suffit de déposer le fichier au nom indiqué pour que la capture apparaisse.
-\end{remarque}
+Les captures proviennent toutes de l'application en fonctionnement, sur le jeu de
+démonstration décrit à la section~\ref{sec:jeu-demo}.
+
+\section{Principes graphiques}
+
+L'interface repose sur quelques règles, appliquées partout.
+
+\begin{itemize}
+  \item \textbf{Une seule couleur d'accent}, un bleu cobalt, réservée aux actions, à la
+    sélection et aux données. Le rouge signale un blocage ou un risque critique, l'orangé
+    un coût.
+  \item \textbf{Un titre de graphique répond à une question.} «~Quand l'investissement
+    est récupéré~» plutôt que «~Évolution du solde~».
+  \item \textbf{Les chiffres restent accessibles.} Une icône en haut à droite de presque
+    chaque graphique l'affiche en tableau.
+  \item \textbf{Le menu s'adapte aux droits.} Il ne contient que les écrans que
+    l'utilisateur peut ouvrir.
+\end{itemize}
 
 % =====================================================================
 \section{Connexion}
 
-L'écran de connexion est construit en deux panneaux. À gauche, sur fond vert sombre, la
-promesse du produit et les quatre temps de la démarche, numérotés de
-\emph{01~—~Diagnostiquer} à \emph{04~—~Piloter la valeur}. À droite, sur fond clair, le
-formulaire : adresse électronique professionnelle, mot de passe avec bascule
-d'affichage, et bouton de connexion doté d'un état de chargement.
+À gauche, la promesse du produit, «~Chaque projet IA, de l'idée à la valeur mesurée~»,
+et les cinq phases qu'un projet traverse. À droite, le formulaire : adresse électronique,
+mot de passe avec bascule d'affichage, bouton de connexion.
 
-Quatre états d'erreur distincts sont rendus en clair plutôt qu'en code HTTP :
-identifiants invalides, compte désactivé, saisie incomplète et serveur injoignable.
+Les erreurs sont rendues en clair plutôt qu'en code HTTP. Après cinq échecs, l'écran
+indique combien de temps attendre avant de réessayer.
 
-Aucun identifiant de démonstration n'est écrit dans le composant React. Lorsque le
-serveur tourne en mode développement, un panneau discret propose la liste des comptes,
-obtenue d'un endpoint qui répond 404 en production. En production, ce panneau n'existe
-donc tout simplement pas.
+Aucun identifiant de démonstration n'est écrit dans le code de l'interface. La liste des
+comptes n'est proposée que si le serveur tourne en développement \emph{et} que le mode
+démonstration a été demandé explicitement.
 
 \capture{01-connexion.png}{Écran de connexion}{0.92}
 
 \begin{oral}
-Voici la page d'entrée de la plateforme. Le panneau de gauche résume la démarche en
-quatre temps, du diagnostic au pilotage de la valeur. Le formulaire est volontairement
-sobre. Un point de sécurité mérite d'être signalé : aucun compte de démonstration n'est
-écrit en dur dans le code de l'interface. La liste que vous voyez ici vient d'un
-endpoint qui n'existe qu'en mode développement et qui répond « non trouvé » en
-production. Je me connecte avec le compte de la Direction Générale.
+Voici la page d'entrée. Le panneau de gauche annonce le parcours : cinq phases, de la
+qualification à la production. Le formulaire est volontairement sobre. Un point de
+sécurité mérite d'être signalé : la session ouverte ici vit dans un cookie qu'aucun
+script de la page ne peut lire, et cinq erreurs de mot de passe suspendent les
+tentatives. Je me connecte avec le compte de la Direction Générale.
 \end{oral}
 
 % =====================================================================
 \section{Tableau de bord Direction}
 
 C'est l'écran d'accueil des utilisateurs porteurs de la permission
-\code{dashboard.direction}. Il est composé de quatre indicateurs de tête — projets
-actifs, investissement, ROI du portefeuille et risques critiques — chacun assorti d'une
-précision de contexte calculée, par exemple « engagé sur 3,1~M\texteuro{} budgétés ».
+\code{dashboard.direction}. Cinq indicateurs l'ouvrent : investissement engagé, ROI du
+portefeuille, initiatives actives, risques critiques et maturité IA. Chacun porte la
+comparaison qui lui donne un sens, par exemple «~77~\% des 3,1~M\texteuro{} budgétés~».
 
-Au-dessous, la matrice Impact~$\times$~Faisabilité positionne chaque opportunité, la
-taille de la bulle représentant le bénéfice annuel attendu. À côté, la répartition du
-portefeuille par phase TOGAF, de la qualification à la production. Enfin, un tableau des
-premières priorités, cliquable jusqu'à la fiche projet.
+Au-dessous, la courbe du solde cumulé montre quand l'investissement est récupéré. À côté
+figurent les fiches qui attendent une décision. Plus bas, la matrice croise impact et
+faisabilité : le numéro d'une bulle est son rang de priorité, sa taille le bénéfice
+annuel attendu. Quand deux bulles se chevaucheraient, elles s'écartent et un trait les
+relie à leur position exacte.
 
 \capture{02-dashboard-direction.png}{Tableau de bord Direction}{0.95}
 
 \begin{oral}
-Voici la vue de la Direction Générale. Ces quatre chiffres ne sont pas saisis : ils sont
-agrégés à la demande depuis les projets, les coûts et les bénéfices. Le ROI de
-portefeuille est le rapport entre les gains cumulés sur trois ans et le coût total de
-possession. La matrice croise l'impact métier et la faisabilité ; la taille de chaque
-bulle est le bénéfice annuel attendu. Le quadrant en haut à droite est ce que
-l'organisation devrait lancer en premier. Toutes les lignes du tableau sont cliquables
-et mènent à la fiche projet correspondante.
+Voici la vue de la Direction Générale. Ces chiffres ne sont pas saisis : ils sont agrégés
+à la demande depuis les projets, les coûts et les bénéfices. La courbe se lit en une
+phrase : on investit 2,2~millions au départ, on les a récupérés au bout de onze mois, et
+il reste cinq millions de valeur nette à trois ans. À droite, une fiche attend ma
+décision. Et dans la matrice, la zone en haut à droite est ce que l'organisation devrait
+lancer en premier.
 \end{oral}
 
 % =====================================================================
 \section{Tableau de bord Département}
 
-Le même emplacement sert une vue différente à qui porte
-\code{dashboard.department} : opportunités du périmètre, projets actifs, gains annuels
-attendus et risques ouverts. Le périmètre est celui des départements de rattachement de
-l'utilisateur, jamais l'organisation entière.
+Le même emplacement sert une vue différente à qui porte \code{dashboard.department} :
+opportunités, projets actifs, gains annuels attendus et risques ouverts. Le périmètre est
+celui des départements de l'utilisateur, jamais l'organisation entière.
 
-Suivent les opportunités du périmètre classées par score, la répartition par phase, les
-projets en cours avec leur avancement et leur prochaine gate, les risques classés par
-criticité et les indicateurs métier avec la part de l'écart déjà captée entre la
-référence et la cible.
+Suivent les opportunités les mieux classées, la courbe de rentabilité du département,
+l'avancement des projets avec la date de leur prochaine gate, et une matrice des risques
+qui situe chacun d'eux par probabilité et par impact.
 
-\capture{03-dashboard-departement.png}{Tableau de bord Département}{0.95}
+\capture{03-dashboard-departement.png}{Tableau de bord Département, ici la Production}{0.95}
 
 \begin{oral}
-Même URL, écran différent. Je suis maintenant connecté en responsable de département.
-La plateforme ne se contente pas de masquer des informations : le backend filtre les
-données sur les départements de rattachement de l'utilisateur. Si j'appelais l'API
-directement pour lire une opportunité d'un autre département, je recevrais un 404, pas
-un 403 — répondre 403 confirmerait que la ressource existe.
+Même adresse, écran différent. Je suis maintenant connecté en responsable de la
+Production. La plateforme ne se contente pas de masquer des informations : le serveur
+filtre les données sur les départements de l'utilisateur. Si j'appelais l'API directement
+pour lire une opportunité d'un autre département, je recevrais un 404, pas un 403 :
+répondre 403 confirmerait que la ressource existe.
 \end{oral}
 
 % =====================================================================
-\section{Diagnostic AS-IS et readiness}
+\section{Diagnostic de maturité}
 
-L'écran affiche la campagne en cours, son implantation et son taux de complétion. Une
-jauge donne le readiness global sur 100 et le niveau de maturité associé, de
-« Inexistant » à « Optimisé ». À droite, l'échelle de maturité détaillée, puis deux
-bandeaux : les dimensions bloquantes, en ambre, et les points de vigilance.
+Le profil présente les seize dimensions en deux volets, technique et métier. Une ligne
+pointillée marque le seuil de mise en production, 2,5~sur~5 : tout ce qui reste à sa
+gauche est en rouge. Une dimension qui n'a pas encore été instruite porte la mention «~À
+évaluer~», et non un zéro.
 
-Deux colonnes séparent le readiness technique du readiness métier et organisationnel,
-chacune assortie de sa moyenne sur~5. La dernière carte, « Preuves collectées »,
-présente chaque dimension avec sa note, son poids, sa confiance et la preuve qui
-l'étaye.
+La jauge donne le readiness global et le niveau de maturité atteint. Viennent ensuite les
+dimensions bloquantes, avec leur constat et leur degré de confiance, puis les preuves de
+chaque volet.
 
-Deux actions sont proposées : exporter la campagne au format CSV et poursuivre le
-diagnostic. Le second bouton s'adapte au droit de l'utilisateur : il devient « Voir le
-questionnaire » pour qui n'a pas \code{diagnostic.answer}.
-
-\capture{04-diagnostic.png}{Diagnostic AS-IS et calcul du readiness}{0.95}
+\capture{04-diagnostic.png}{Diagnostic de maturité et calcul du readiness}{0.95}
 
 \begin{oral}
 Le readiness est le point de départ de la démarche. Chaque dimension est notée de 0 à 5,
 pondérée par son importance et par la confiance que le répondant accorde à sa propre
-réponse. Cette confiance intervient au numérateur et au dénominateur : une réponse mal
-étayée ne fausse le score ni vers le haut ni vers le bas. Les deux dimensions en ambre
-sont bloquantes : elles sont sous le seuil et marquées critiques, ce qui interdit un
-passage en production tant qu'elles ne sont pas remédiées. Le tableau du bas montre que
-chaque note est adossée à une preuve — c'est ce qui rend le diagnostic auditable.
+réponse. Trois dimensions sont sous le seuil, mais deux seulement sont bloquantes, parce
+qu'elles sont en plus marquées critiques : la gouvernance des données et l'infrastructure
+IA. Tant qu'elles ne sont pas corrigées, une mise en production n'est pas raisonnable. Et
+chaque note est adossée à une preuve : c'est ce qui rend le diagnostic auditable.
 \end{oral}
 
 % =====================================================================
-\section{Panneau de saisie du diagnostic}
+\section{Saisie du diagnostic}
 
-Le bouton « Poursuivre le diagnostic » ouvre un panneau latéral listant les dimensions
-de la campagne. Chaque ligne permet de régler la note, la confiance et la preuve. Une
-dimension jamais instruite est explicitement signalée comme telle, et non affichée à
-zéro.
+Le bouton «~Compléter le diagnostic~» ouvre un panneau latéral. Chaque dimension se note
+d'un clic de 0 à 5, avec un niveau de confiance formulé en clair, «~Élevée, preuve
+vérifiée~» par exemple, un poids et une preuve rédigée. Une case limite la liste à ce qui
+reste à évaluer.
 
-L'enregistrement recalcule le readiness immédiatement : le score, les moyennes d'axe, le
-taux de complétion et la liste des dimensions bloquantes sont rafraîchis sans
-rechargement de page.
+L'enregistrement recalcule le score, les moyennes de volet, la complétion et les
+dimensions bloquantes, sans recharger la page.
 
-\capture{05-diagnostic-panneau.png}{Panneau de saisie des dimensions}{0.88}
+\capture{05-diagnostic-panneau.png}{Panneau de saisie des dimensions}{0.92}
 
 \begin{oral}
-Je modifie la note de la dimension « Gouvernance data » et je l'accompagne d'une preuve.
-À l'enregistrement, le score global, les deux moyennes d'axe et la liste des dimensions
-bloquantes sont recalculés côté serveur, puis réaffichés. Rien n'est stocké côté
-navigateur : ce que vous voyez sort de la base.
+Je note une dimension et je l'accompagne d'une preuve. À l'enregistrement, le score
+global, les deux moyennes et la liste des points bloquants sont recalculés côté serveur,
+puis réaffichés. Le panneau le rappelle : une dimension pas encore évaluée ne compte pas
+dans le score.
 \end{oral}
 
 % =====================================================================
 \section{Liste des opportunités}
 
-L'écran recense les besoins métier. Un bandeau rappelle à l'utilisateur à périmètre
-restreint qu'il ne voit que ses départements. Un second bandeau, en ambre, signale les
-doublons probables détectés par le croisement interservices, en nommant les codes
-concernés et les termes qu'ils partagent.
+L'écran recense les besoins métier du périmètre de l'utilisateur. Un bandeau signale les
+doublons probables détectés par le croisement interservices, en nommant les deux dossiers
+et les termes qu'ils partagent.
 
-Le tableau se filtre par département et par recherche libre sur le titre ou le code.
-Chaque ligne porte son type de solution recommandé, son score et ses actions. Le bouton
-« Nouvelle opportunité » n'apparaît que si l'utilisateur détient
-\code{opportunity.create}.
+Le tableau se trie par colonne, se filtre par statut et par recherche. Ces réglages sont
+inscrits dans l'adresse de la page : une vue filtrée se partage par simple copie du lien.
 
 \capture{06-opportunites.png}{Liste des opportunités et détection de doublons}{0.95}
 
 \begin{oral}
-C'est ici que remontent les besoins. Le bandeau ambre est un des apports du croisement
-interservices : deux départements ont exprimé un besoin très proche sans le savoir, et
-la plateforme les rapproche en s'appuyant sur les termes partagés. Sans cet écran, les
-deux projets seraient financés séparément.
+C'est ici que remontent les besoins. Le bandeau est un des apports du croisement : deux
+expressions de besoin très proches ont été saisies séparément, et la plateforme les
+rapproche en s'appuyant sur leurs termes communs. Sans cela, les deux projets seraient
+financés séparément.
 \end{oral}
 
 % =====================================================================
 \section{Formulaire d'opportunité}
 
-Le formulaire couvre trois blocs. Le rattachement d'abord — département et site — car le
-département détermine le volet spécifique du questionnaire. Le contexte ensuite :
-situation actuelle et points de douleur. Le questionnaire de qualification enfin, dont
-les réponses alimentent directement les quinze faits du moteur.
+Le formulaire avance en sept étapes : contexte et besoin, données disponibles, nature de
+la tâche, conformité et gouvernance, valeur attendue et risque, volet propre au
+département, puis vérification. La dernière étape récapitule les réponses avant l'envoi.
+Une erreur s'affiche à côté du champ concerné.
 
 À l'enregistrement, la qualification est déclenchée automatiquement. Il n'existe pas
 d'opportunité non qualifiée dans la base.
 
-\capture{07-opportunite-formulaire.png}{Création d'une opportunité}{0.92}
+\capture{07-opportunite-formulaire.png}{Création d'une opportunité, première des sept étapes}{0.95}
 
 \begin{oral}
-Le questionnaire n'est pas décoratif : chaque réponse est un fait d'entrée du moteur de
-qualification. Je déclare ici des données disponibles mais non structurées, du texte
-libre à traiter, et pas de génération de contenu. Je valide. Le moteur s'exécute
-immédiatement et propose un type de solution. Notez qu'il n'y a pas d'étape « lancer la
-qualification » : la création et la qualification sont une seule opération.
+Le questionnaire n'est pas décoratif : ses réponses sont les faits d'entrée du moteur de
+qualification. Le choix du département ajoute même quelques questions propres au métier.
+Je valide, le moteur s'exécute immédiatement et propose un type de solution. Notez qu'il
+n'y a pas d'étape «~lancer la qualification~» : la création et la qualification sont une
+seule opération.
 \end{oral}
 
 % =====================================================================
 \section{Architecture et données}
 
-Cet écran tient le référentiel AS-IS en trois sections : les processus, les applications
-du système d'information et les sources de données avec leur score de qualité et
-l'indication d'une vérité terrain disponible.
-
-C'est la matière première du moteur de qualification. Une source de données mal notée ou
-dépourvue de vérité terrain fait échouer les règles bloquantes des types qui exigent un
-apprentissage, et oriente mécaniquement la recommandation vers l'automatisation
-déterministe ou la refonte de processus.
+Cet écran tient le référentiel de l'existant en trois onglets : les processus, les
+applications du système d'information et les sources de données. Il est ouvert aux profils
+qui en ont la charge, le DSI et le Data Office notamment.
 
 \capture{08-architecture.png}{Référentiel des processus, applications et données}{0.95}
 
 \begin{oral}
-Cet écran explique pourquoi la plateforme refuse parfois de recommander de l'IA. Si la
-source de données d'un processus est notée 2 sur 5 et n'a pas de vérité terrain, la
-règle bloquante du type « apprentissage supervisé » n'est pas satisfaite, et le moteur
-bascule sur de l'automatisation ou sur une refonte de processus. La qualification
-technique arrive donc avant la décision, pas après.
+C'est la photographie de l'existant : quel processus, avec quelle maturité, quel volume et
+quel effort manuel, et s'il relève du périmètre GxP. Ces éléments nourrissent la
+discussion au moment de qualifier un besoin. Un processus instable ou une source sans
+vérité terrain conduit le moteur à écarter l'apprentissage supervisé, au profit de
+l'automatisation ou d'une refonte de processus.
 \end{oral}
 
 % =====================================================================
 \section{Portefeuille}
 
-Le portefeuille présente toutes les opportunités classées par score, avec le bénéfice
-attendu cumulé affiché en sous-titre. Cinq filtres sont disponibles : département, type
-de solution, phase, score minimal et statut. Le tri est ajustable.
+Le portefeuille présente toutes les opportunités visibles, classées par rang. Deux
+graphiques l'introduisent : le bénéfice annuel attendu par vague de lancement, et le
+nombre de dossiers par type de solution recommandé. Six filtres s'appliquent à l'ensemble
+de l'écran.
 
-L'action « Recalculer la priorisation » n'est proposée qu'aux détenteurs de
-\code{portfolio.prioritize}.
-
-\capture{09-portefeuille.png}{Table du portefeuille priorisé}{0.95}
+\capture{09-portefeuille.png}{Portefeuille priorisé}{0.95}
 
 \begin{oral}
 Le portefeuille est l'écran d'arbitrage. Chaque score est calculé sur six critères
-pondérés, moins une pénalité de risque proportionnelle au produit probabilité par
-impact. Le rang et la vague en découlent : la vague~1 est ce qu'on lance, la vague~2 ce
-qu'on prépare. Rien n'est saisi à la main dans cette colonne.
+pondérés, moins une pénalité de risque. Le rang et la vague en découlent. La première
+vague concentre à elle seule un million d'euros de bénéfice annuel. Remarquez aussi le
+graphique de droite : la plateforme ne recommande pas de l'IA partout. Un dossier relève
+de l'automatisation simple, un autre d'une amélioration de processus.
 \end{oral}
 
 % =====================================================================
-\section{Panneau de repriorisation}
+\section{Réglage des critères}
 
-Le panneau expose les six pondérations sous forme de curseurs. Toute grille saisie est
-renormalisée à~1 avant application, de sorte qu'un utilisateur qui pousse un seul critère
-obtient une pondération valide sans avoir à ajuster les cinq autres.
+«~Régler les critères~» ouvre les six pondérations sous forme de curseurs, avec la taille
+des vagues. Seul le rapport entre les poids compte : toute grille est ramenée à 100~\%.
+Un utilisateur qui pousse un seul critère obtient donc une pondération valide sans
+toucher aux cinq autres.
 
-Le recalcul réévalue tout le portefeuille, réattribue les rangs et les vagues, et
-journalise l'opération dans le journal d'audit avec l'ancienne et la nouvelle
-pondération.
+«~Recalculer le classement~» réévalue tout le portefeuille, réattribue les rangs et les
+vagues, retient la grille pour les saisies suivantes et inscrit l'opération au journal.
+L'action est réservée aux détenteurs de \code{portfolio.prioritize}.
 
-\capture{10-repriorisation.png}{Ajustement des pondérations de priorisation}{0.88}
+\capture{10-repriorisation.png}{Réglage des critères de priorité}{0.95}
 
 \begin{oral}
 C'est l'écran qui montre que la priorisation est un outil de pilotage, pas une formule
-figée. Si la Direction décide que le contexte impose de privilégier l'impact financier,
-elle pousse ce curseur et relance le calcul. Le classement change réellement : sur le
-jeu de démonstration, douze opportunités changent de rang. Et le changement de
-pondération est lui-même tracé dans le journal d'audit, avec l'ancienne et la nouvelle
-grille.
+figée. Si la Direction décide de privilégier l'impact financier, elle pousse ce curseur et
+relance le calcul. Sur le jeu de démonstration, pousser ce curseur au maximum
+fait changer neuf opportunités de rang. Et ce changement est lui-même tracé dans le journal.
 \end{oral}
 
 % =====================================================================
 \section{Liste des fiches projet}
 
-Un écran de sélection listant les fiches disponibles, chacune renvoyant au dossier de
-cadrage correspondant. Les fiches ne sont pas des documents importés : elles sont
-assemblées à la demande à partir des données vivantes du portefeuille.
+L'écran liste les dossiers disponibles et indique où en est chacun dans le circuit de
+décision.
 
-\capture{11-fiches.png}{Sélection d'une fiche projet}{0.9}
+\capture{11-fiches.png}{Fiches projet et leur avancement}{0.92}
 
 \begin{oral}
-Ces fiches ne sont pas stockées comme des documents. Elles sont reconstruites à chaque
-ouverture à partir de l'opportunité, de sa recommandation, de son score, de ses
-indicateurs, de ses risques et de son business case. Une fiche ne peut donc pas être
-périmée par rapport aux données.
+Une fiche est assemblée à partir des données vivantes : l'opportunité, sa recommandation,
+son score, ses indicateurs et son chiffrage. Tant qu'elle n'est pas soumise, elle suit
+donc les données. Au moment de la soumission, en revanche, une version est figée : le
+comité juge un document qui ne bouge plus.
 \end{oral}
 
 % =====================================================================
 \section{Fiche projet}
 
-C'est l'écran le plus dense de l'application, et le point d'aboutissement de la
-démarche. Un bandeau d'identité — département, sponsor, responsable métier, responsable
-technique, phase et statut — précède deux colonnes.
+C'est l'écran le plus dense de l'application, et l'aboutissement de la démarche. La
+colonne principale présente le besoin, les forces et faiblesses du dossier comparées à la
+moyenne du portefeuille, la courbe de rentabilité, puis la solution recommandée : pourquoi
+celle-ci, quels garde-fous mettre en place et quelles solutions ont été écartées, avec
+leur motif.
 
-La colonne principale déroule le contexte AS-IS et ses points de douleur, la solution
-recommandée avec son patron de solution, sa justification rédigée, les règles satisfaites
-affichées en pastilles, la première alternative écartée et les garde-fous à mettre en
-place ; puis les indicateurs et le bénéfice attendu, et enfin les risques et la
-conformité.
+La colonne latérale réunit la décision du comité, le score avec le détail de son calcul,
+et le chiffrage, réservé aux porteurs de \code{finance.read}.
 
-La colonne latérale, sur fond sombre, affiche le score de priorité en grand, le rang sur
-la taille du portefeuille, la vague, puis la contribution détaillée de chacun des six
-critères et la pénalité de risque. Viennent ensuite le business case, réservé aux
-porteurs de \code{finance.read}, la décision de comité et un bloc d'explicabilité.
+«~Version imprimable~» ouvre la même fiche mise en page pour l'impression, que le
+navigateur enregistre en PDF.
 
-\capture{12-fiche-projet.png}{Fiche projet complète}{0.95}
+\capture{12-fiche-projet.png}{Fiche projet}{0.95}
 
 \begin{oral}
-Cette fiche est ce qu'un comité d'investissement reçoit. Trois choses la distinguent
-d'un document classique. D'abord, la recommandation est justifiée : les pastilles vertes
-sont les règles qui ont été satisfaites, et la pastille grise est l'alternative écartée
-avec le motif. Ensuite, le score de la colonne de droite est décomposé critère par
-critère, y compris la pénalité de risque. Enfin, les garde-fous sont générés
-automatiquement — sur une opportunité en périmètre GxP, la plateforme ajoute la
+Cette fiche est ce qu'un comité d'investissement reçoit. Trois choses la distinguent d'un
+document classique. D'abord, la recommandation est justifiée : voici les règles
+satisfaites, et voici les solutions écartées avec leur motif. Ensuite, le score se
+décompose critère par critère, pénalité de risque comprise. Enfin, les garde-fous sont
+générés automatiquement : sur une opportunité en périmètre GxP, la plateforme ajoute la
 validation informatique, la traçabilité ALCOA+ et la revue humaine obligatoire.
 \end{oral}
 
-\begin{ecart}
-Le bouton porte le libellé « Export Word / PDF ». L'API produit en réalité un rendu JSON
-et une page HTML mise en page pour l'impression : l'utilisateur obtient un PDF par la
-fonction d'impression de son navigateur, mais aucun fichier \code{.docx} n'est généré.
-Le libellé est en avance sur la fonction.
-\end{ecart}
+% =====================================================================
+\section{Décision du comité}
+
+Quand une fiche est soumise, le cadre «~Décision du comité~» propose trois actions à qui
+porte la permission d'approuver : approuver, demander une révision, rejeter. Une fenêtre
+rappelle la conséquence de l'acte avant de le confirmer. Le commentaire est facultatif
+pour approuver, obligatoire pour les deux autres.
+
+\capture{19-comite.png}{Décision du comité sur une fiche soumise}{0.95}
+
+\begin{oral}
+La version~1 de cette fiche attend une décision. J'approuve : la plateforme crée le projet
+avec ses cinq phases et prévient l'auteur. Tout se fait dans une seule opération, donc on
+ne trouvera jamais une fiche approuvée sans projet. Si je voulais rejeter, je devrais
+écrire pourquoi. Et ce passage est obligé : aucun autre chemin, même par l'API, ne permet
+de déclarer un dossier approuvé.
+\end{oral}
+
+% =====================================================================
+\section{Notifications}
+
+Le compteur du menu ouvre un panneau qui réunit ce qui attend l'utilisateur. Une
+soumission prévient les membres du comité ; une décision prévient l'auteur. Chacun ne lit
+et n'acquitte que ses propres notifications.
+
+\capture{18-notifications.png}{Panneau de notifications}{0.95}
+
+\begin{oral}
+Voilà ce qui relie les deux profils. Le responsable commercial vient de soumettre une
+fiche, la Direction le voit immédiatement ici, et un clic ouvre le dossier. Les
+notifications restent dans l'application : il n'y a pas d'envoi de courrier électronique.
+\end{oral}
+
+% =====================================================================
+\section{Projets}
+
+La liste des projets s'ouvre sur un calendrier : une ligne par projet, une teinte de plus
+en plus foncée à mesure que les phases avancent, un losange pour la prochaine gate. Une
+gate dépassée passe au rouge.
+
+\capture{16-projets.png}{Calendrier des projets}{0.95}
+
+\begin{oral}
+Treize projets, et une seule chose attire l'œil : ce losange rouge. La gate de la
+maintenance prédictive est en retard. C'est l'objectif de cet écran : montrer d'abord ce
+qui demande une action.
+\end{oral}
+
+% =====================================================================
+\section{Détail d'un projet}
+
+L'en-tête situe le projet dans ses cinq phases, avec la date de franchissement de chacune.
+Suivent l'avancement, le budget engagé et les responsables. Le cadre de la gate rappelle
+les critères à remplir et propose les trois décisions possibles : valider, demander un
+complément, arrêter le projet. Plus bas, le calendrier détaillé, la matrice des risques,
+les jalons, les tâches et les incidents.
+
+\capture{17-projet.png}{Détail d'un projet et décision de gate}{0.95}
+
+\begin{oral}
+Ce projet est en pilote. Pour passer en production, deux critères sont attendus : un pilote
+en conditions réelles et une adoption mesurée. Si je valide la gate, le projet change de
+phase, et l'opportunité d'origine avec lui, pour que tous les écrans disent la même chose.
+Il est impossible de sauter une phase.
+\end{oral}
 
 % =====================================================================
 \section{Valeur et ROI}
 
-L'écran consolide les business cases sur un horizon de trois ans. Il présente les gains
-annuels par département, le classement des projets par ROI pour les huit premiers, le
-suivi des indicateurs avant et après, et un tableau détaillé par projet donnant le coût
-total de possession, les gains annuels, le ROI et le délai de retour.
+L'écran consolide les chiffrages sur trois ans. La cascade mène des gains à la valeur
+nette, en retranchant l'investissement puis l'exploitation. Les départements sont comparés
+par ce qu'ils rapportent et ce qu'ils coûtent. Enfin, chaque indicateur métier est suivi
+de sa valeur de départ à sa cible.
 
 \capture{13-valeur.png}{Pilotage de la valeur et du retour sur investissement}{0.95}
 
 \begin{oral}
-C'est l'écran qui ferme la boucle. Le business case ne sert plus seulement à obtenir un
-budget : la colonne des indicateurs compare la valeur promise à la valeur effectivement
-mesurée. Le délai de retour se calcule sur le seul investissement initial rapporté au
-gain annuel net d'exploitation — y faire figurer trois années de coûts récurrents qui ne
-sont pas encore engagés allongerait artificiellement le délai.
+C'est l'écran qui ferme la boucle. Le chiffrage ne sert plus seulement à obtenir un
+budget : à droite, on compare la valeur promise à la valeur mesurée. L'erreur de prévision
+des ventes est passée de 22 à 16~\%, pour une cible de 10 : la moitié du chemin est faite.
 \end{oral}
 
 % =====================================================================
 \section{Administration}
 
-L'écran d'administration est organisé en trois onglets, dont l'affichage dépend des
-droits : \emph{Organisation}, \emph{Utilisateurs} et \emph{Rôles \& permissions}.
+L'administration est organisée en trois onglets, affichés selon les droits :
+\emph{Organisation}, \emph{Utilisateurs} et \emph{Rôles}. On y gère les sites et les
+départements, on y crée un compte, on lui attribue des rôles et on le rattache à des
+départements ou à des sites. Les rôles fournis par la plateforme ne se modifient pas ; un
+rôle personnalisé répond aux besoins particuliers.
 
-L'onglet Organisation regroupe les informations de l'entreprise, ses sites et ses
-départements. L'onglet Utilisateurs permet de créer un compte, de l'activer ou de le
-désactiver, de lui attribuer des rôles et de le rattacher à des départements et à des
-sites. L'onglet Rôles affiche la grille rôle~$\times$~permission ; les rôles fournis par
-la plateforme y sont en lecture seule, un rôle personnalisé devant être créé pour
-ajuster les droits.
-
-\capture{14-administration.png}{Console d'administration, onglet Rôles et permissions}{0.95}
+\capture{14-administration.png}{Administration, onglet Rôles}{0.95}
 
 \begin{oral}
-Voici le module M1. Les onze rôles que vous voyez ne sont pas des libellés décoratifs :
-chacun est un jeu de permissions parmi les quarante et une du catalogue, associé à un
-niveau de périmètre. Les rôles système ne sont pas modifiables, pour qu'un
-administrateur ne puisse pas se retirer involontairement des droits dont la plateforme
-dépend. Il peut en revanche créer ses propres rôles. Une seule permission lui est
-interdite : celle qui franchit la frontière entre organisations.
+Ces onze rôles ne sont pas des libellés décoratifs : chacun est un jeu de permissions
+parmi les quarante et une du catalogue, associé à un périmètre. Un administrateur peut
+créer les siens. En revanche, il ne peut ni modifier un rôle qu'il porte lui-même, ni
+s'attribuer celui de la plateforme.
 \end{oral}
 
 % =====================================================================
 \section{Journal d'audit}
 
-Le dernier écran présente les événements en insertion seule. Chaque ligne porte
-l'horodatage, l'auteur et son adresse électronique, l'action, l'entité concernée et son
-libellé. Le détail expose l'ancienne et la nouvelle valeur.
-
-Le sous-titre de l'écran énonce la propriété qui fait sa valeur : aucune entrée ne peut
-être modifiée ni supprimée. L'API n'expose ni mise à jour ni suppression sur cette
-table.
+Le journal présente les événements du plus récent au plus ancien : action, objet, valeurs
+modifiées, auteur et date. On le filtre par action, par type d'objet ou par recherche.
 
 \capture{15-audit.png}{Journal d'audit en insertion seule}{0.95}
 
 \begin{oral}
-C'est l'écran qui répond à la question « pourquoi cette décision ? » six mois plus tard.
-Chaque modification significative laisse une trace avec son auteur, sa date, l'ancienne
-et la nouvelle valeur. Le point important est qu'il n'existe aucun moyen, ni par
-l'interface ni par l'API, de modifier ou de supprimer une entrée : le journal est en
-insertion seule. C'est une exigence directe du contexte réglementaire pharmaceutique.
+C'est l'écran qui répond à la question «~pourquoi cette décision ?~» six mois plus tard.
+Même les connexions y figurent. Il n'existe aucun moyen, ni par l'interface ni par l'API,
+de modifier ou de supprimer une entrée. C'est une exigence directe du contexte
+réglementaire pharmaceutique.
 \end{oral}
+
+% =====================================================================
+\section{Affichage sur téléphone}
+
+Sous 1024~pixels de large, le menu devient un tiroir. Les graphiques se redessinent à la
+largeur disponible et les tableaux se replient en listes.
+
+\capture{20-mobile.png}{Le tableau de bord sur un écran de 390~pixels}{0.36}

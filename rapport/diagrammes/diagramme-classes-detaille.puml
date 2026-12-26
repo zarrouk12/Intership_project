@@ -3,12 +3,12 @@
 '  Medicacom AOI Transformation — Diagramme de classes general
 '
 '  Genere a partir des modeles SQLAlchemy reels de backend/app/models/.
-'  34 tables : 30 entites + 4 tables d'association.
+'  36 tables : 32 entites + 4 tables d'association.
 '  Aucune classe fictive.
 '
-'  Rendu :  plantuml -tpng  diagramme-classes.puml
-'           plantuml -tsvg  diagramme-classes.puml
-'           plantuml -tpdf  diagramme-classes.puml
+'  Rendu :  plantuml -tpng  diagramme-classes-detaille.puml
+'           plantuml -tsvg  diagramme-classes-detaille.puml
+'           plantuml -tpdf  diagramme-classes-detaille.puml
 ' =====================================================================
 
 skinparam dpi 150
@@ -20,23 +20,23 @@ skinparam defaultFontSize 12
 
 skinparam class {
   BackgroundColor #FFFFFF
-  BorderColor #0F5E44
-  ArrowColor #5E6F67
-  FontColor #16241E
-  AttributeFontColor #16241E
+  BorderColor #1A3596
+  ArrowColor #566176
+  FontColor #0E1633
+  AttributeFontColor #0E1633
   AttributeFontSize 11
-  StereotypeFontColor #5E6F67
+  StereotypeFontColor #566176
 }
 skinparam package {
-  BackgroundColor #EDF2EF
-  BorderColor #E1E8E4
-  FontColor #0F5E44
+  BackgroundColor #F3F5F9
+  BorderColor #C5CDDB
+  FontColor #1A3596
   FontStyle bold
 }
 skinparam note {
-  BackgroundColor #E6F1EB
-  BorderColor #157F5C
-  FontColor #16241E
+  BackgroundColor #E9EEFD
+  BorderColor #2F5BEA
+  FontColor #0E1633
 }
 
 title Medicacom AOI Transformation — Diagramme de classes general
@@ -49,7 +49,7 @@ note as N1
 end note
 
 ' =====================================================================
-package "A. Organisation et controle d'acces (M1)" #F4F8F6 {
+package "A. Organisation et controle d'acces (M1)" #F3F5F9 {
 
   class Organization {
     + id : int <<PK>>
@@ -59,6 +59,7 @@ package "A. Organisation et controle d'acces (M1)" #F4F8F6 {
     industry : str
     country : str
     description : text
+    scoring_weights : json
   }
 
   class Site {
@@ -96,6 +97,15 @@ package "A. Organisation et controle d'acces (M1)" #F4F8F6 {
     is_active : bool
     is_superuser : bool
     last_login_at : datetime
+    token_version : int  (revoque les sessions)
+  }
+
+  class LoginAttempt {
+    + id : int <<PK>>
+    --
+    email : str
+    ip_address : str
+    created_at : datetime
   }
 
   class Role {
@@ -141,7 +151,7 @@ package "A. Organisation et controle d'acces (M1)" #F4F8F6 {
 }
 
 ' =====================================================================
-package "B. Diagnostic et readiness (M2, M5)" #F4F8F6 {
+package "B. Diagnostic et readiness (M2, M5)" #F3F5F9 {
 
   class Assessment {
     + id : int <<PK>>
@@ -178,7 +188,7 @@ package "B. Diagnostic et readiness (M2, M5)" #F4F8F6 {
 }
 
 ' =====================================================================
-package "C. Referentiel AS-IS (M6)" #F4F8F6 {
+package "C. Referentiel AS-IS (M6)" #F3F5F9 {
 
   class Process {
     + id : int <<PK>>
@@ -243,7 +253,7 @@ package "C. Referentiel AS-IS (M6)" #F4F8F6 {
 }
 
 ' =====================================================================
-package "D. Opportunites et qualification (M3, M4, M7)" #F4F8F6 {
+package "D. Opportunites et qualification (M3, M4, M7)" #F3F5F9 {
 
   class Opportunity {
     + id : int <<PK>>
@@ -330,7 +340,7 @@ package "D. Opportunites et qualification (M3, M4, M7)" #F4F8F6 {
 }
 
 ' =====================================================================
-package "E. Cycle de vie des projets (M9)" #F4F8F6 {
+package "E. Cycle de vie des projets (M9)" #F3F5F9 {
 
   class Project {
     + id : int <<PK>>
@@ -443,7 +453,7 @@ package "E. Cycle de vie des projets (M9)" #F4F8F6 {
 }
 
 ' =====================================================================
-package "F. Pilotage de la valeur (M10)" #F4F8F6 {
+package "F. Pilotage de la valeur (M10)" #F3F5F9 {
 
   class Cost {
     + id : int <<PK>>
@@ -492,13 +502,14 @@ package "F. Pilotage de la valeur (M10)" #F4F8F6 {
 }
 
 ' =====================================================================
-package "G. Gouvernance documentaire et audit (M8, M12)" #F4F8F6 {
+package "G. Gouvernance documentaire et audit (M8, M12)" #F3F5F9 {
 
   class Document {
     + id : int <<PK>>
     # organization_id : int <<FK>>
     # opportunity_id : int <<FK>>
     # project_id : int <<FK>>
+    # submitted_by_id : int <<FK>>
     --
     code : str
     title : str
@@ -506,6 +517,7 @@ package "G. Gouvernance documentaire et audit (M8, M12)" #F4F8F6 {
     status : str
     current_version : int
     author : str
+    submitted_at : datetime
   }
 
   class Version {
@@ -528,12 +540,21 @@ package "G. Gouvernance documentaire et audit (M8, M12)" #F4F8F6 {
     # project_id : int <<FK>>
     # approver_user_id : int <<FK>>
     --
+    version_number : int
     stage_code : str
     committee : str
     approver_name : str
     decision : str
     decided_on : date
     comment : text
+  }
+
+  class CodeSequence {
+    + organization_id : int <<PK>> <<FK>>
+    + prefix : str <<PK>>
+    + year : int <<PK>>
+    --
+    last_value : int
   }
 
   class Notification {
@@ -652,7 +673,9 @@ Document "0..1" o-- "0..*" Approval
 Opportunity "0..1" o-- "0..*" Approval
 Project "0..1" o-- "0..*" Approval
 User "0..1" o-- "0..*" Approval : décide >
+User "0..1" o-- "0..*" Document : soumet >
 User "1" o-- "0..*" Notification : destinataire >
+Organization "1" *-- "0..*" CodeSequence
 Organization "1" o-- "0..*" Notification
 
 note bottom of AuditLog

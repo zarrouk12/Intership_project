@@ -1,0 +1,587 @@
+/* ------------------------------------------------------------------- cadre */
+.chart {
+  position: relative;
+  margin-top: 8px;
+}
+
+.chart svg {
+  display: block;
+}
+
+.chart-toggle {
+  width: 32px;
+  height: 32px;
+  color: var(--muted);
+}
+
+.section-action:has(.chart-toggle) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chart-table {
+  max-height: 380px;
+  overflow: auto;
+}
+
+.chart-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-table :is(th, td) {
+  padding: 8px 16px 8px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.chart-table :is(th, td):not(:first-child) {
+  text-align: right;
+}
+
+.chart-table th {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--muted);
+  font-size: var(--text-12);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-key {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: currentColor;
+}
+
+.legend-key.line {
+  height: 2px;
+  width: 16px;
+}
+
+.legend-key.dashed {
+  width: 16px;
+  height: 0;
+  border-top: 2px dashed;
+  border-radius: 0;
+  background: none;
+}
+
+.legend-key.diamond {
+  width: 8px;
+  height: 8px;
+  border-radius: 0;
+  rotate: 45deg;
+}
+
+.legend + * {
+  margin-top: 12px;
+}
+
+.tick {
+  fill: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-label {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.grid {
+  fill: none;
+  stroke: var(--grid);
+}
+
+.axis {
+  stroke: var(--axis);
+}
+
+.crosshair {
+  stroke: var(--muted);
+}
+
+.threshold {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.dot {
+  fill: var(--series-1);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.chart-tip {
+  position: absolute;
+  z-index: 3;
+  max-width: 240px;
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  background: var(--ink);
+  color: #d4daee;
+  font-size: var(--text-12);
+  pointer-events: none;
+}
+
+.chart-tip strong {
+  display: block;
+  color: #fff;
+  font-size: var(--text-14);
+}
+
+/* -------------------------------------------------------------- trésorerie */
+.cash-line {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.cash-area {
+  opacity: 0.13;
+}
+
+.cash-gain .cash-line {
+  stroke: var(--series-1);
+}
+
+.cash-gain .cash-area {
+  fill: var(--series-1);
+}
+
+.cash-loss .cash-line {
+  stroke: var(--series-2);
+}
+
+.cash-loss .cash-area {
+  fill: var(--series-2);
+}
+
+/* ---------------------------------------------------------------- colonnes */
+.columns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.columns a {
+  display: block;
+  border-radius: var(--r-md);
+}
+
+.columns a:hover {
+  background: var(--bg);
+}
+
+.column-plot {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  border-bottom: 1px solid var(--axis);
+}
+
+.column {
+  position: relative;
+  align-self: flex-end;
+  width: min(46px, 38%);
+  min-height: 2px;
+  border-radius: 5px 5px 0 0;
+  background: currentColor;
+}
+
+.column b {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.column-label {
+  display: block;
+  padding: 8px 0 0;
+  color: var(--muted);
+  font-size: var(--text-12);
+  line-height: 1.35;
+  text-align: center;
+  hyphens: manual;
+}
+
+/* ------------------------------------------------------ barres horizontales */
+.hbars li {
+  display: grid;
+  grid-template-columns: minmax(90px, 150px) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 7px 0;
+}
+
+.hbars-plot {
+  display: grid;
+  gap: 2px;
+  padding-right: 62px;
+}
+
+.hbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hbar > span {
+  flex: none;
+  height: 12px;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+}
+
+.hbars li:not(:has(.hbar + .hbar)) .hbar > span {
+  height: 18px;
+}
+
+.hbar b {
+  font-size: var(--text-12);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------- carte des risques */
+.riskmap {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--text-12);
+}
+
+.riskmap-y {
+  place-self: center;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+}
+
+.riskmap-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.riskmap-cell {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+}
+
+.riskmap-cell.low {
+  background: #eef1f7;
+}
+
+.riskmap-cell.medium {
+  background: #fdf1da;
+}
+
+.riskmap-cell.high {
+  background: #fcdcc4;
+}
+
+.riskmap-cell.critical {
+  background: #f7bfc3;
+}
+
+.riskmap-cell span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-size: var(--text-14);
+  font-weight: 600;
+}
+
+.riskmap-cell[aria-pressed="true"] {
+  outline: 2px solid var(--ink);
+}
+
+.riskmap-x {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+}
+
+.riskmap-detail {
+  grid-column: 1 / -1;
+  min-height: 78px;
+  margin-top: 8px;
+}
+
+.riskmap-detail li:not(.muted) {
+  color: var(--text);
+  font-size: var(--text-14);
+}
+
+/* ------------------------------------------------------------------- jauge */
+.gauge {
+  max-width: 280px;
+  margin: 4px auto 0;
+  text-align: center;
+}
+
+.gauge svg {
+  width: 100%;
+}
+
+.gauge-value {
+  fill: var(--text);
+  font-size: 46px;
+  font-weight: 600;
+  letter-spacing: -2px;
+}
+
+/* ------------------------------------------------------------------ profil */
+.profile li {
+  display: grid;
+  grid-template-columns: minmax(0, 170px) minmax(60px, 1fr) 62px;
+  align-items: center;
+  gap: 14px;
+  min-height: 34px;
+}
+
+.profile b {
+  font-weight: 600;
+  text-align: right;
+}
+
+.profile b .muted {
+  font-size: var(--text-12);
+  font-weight: 400;
+}
+
+.profile-track {
+  position: relative;
+  height: 100%;
+  background: linear-gradient(var(--grid), var(--grid)) center / 100% 1px no-repeat;
+}
+
+.profile-stem,
+.profile-dot {
+  position: absolute;
+  top: 50%;
+  background: var(--series-1);
+}
+
+.profile-stem {
+  left: 0;
+  height: 3px;
+  margin-top: -1.5px;
+}
+
+.profile-dot {
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+}
+
+.profile .low {
+  background: var(--red);
+}
+
+.profile-threshold {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-left: 1.5px dashed var(--muted);
+}
+
+/* ------------------------------------------------------------------- radar */
+.radar {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.radar-value {
+  fill: rgb(47 91 234 / 0.14);
+  stroke: var(--series-1);
+  stroke-width: 2;
+}
+
+.radar-average {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+@media (max-width: 480px) {
+  .radar :is(.tick, .chart-label) {
+    font-size: 15px;
+  }
+}
+
+.spark {
+  fill: none;
+  stroke: var(--series-1);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.sparkline {
+  flex: none;
+}
+
+/* -------------------------------------------------------------- calendrier */
+.gantt-head,
+.gantt li {
+  display: grid;
+  grid-template-columns: minmax(0, 270px) minmax(0, 1fr);
+  gap: 20px;
+}
+
+.gantt-head .gantt-track {
+  height: 24px;
+  color: var(--muted);
+  font-size: var(--text-12);
+}
+
+.gantt-head .gantt-track span {
+  position: absolute;
+  padding-left: 5px;
+  white-space: nowrap;
+}
+
+.gantt li {
+  align-items: center;
+  border-top: 1px solid var(--border);
+}
+
+.gantt-name {
+  min-width: 0;
+  padding: 9px 0;
+}
+
+.gantt-name strong {
+  display: block;
+  font-weight: 500;
+}
+
+.gantt-name span {
+  color: var(--muted);
+  font-size: var(--text-12);
+}
+
+a.gantt-name:hover strong {
+  color: var(--accent-dark);
+}
+
+.gantt-track {
+  position: relative;
+  align-self: stretch;
+}
+
+.gantt-rule,
+.gantt-today {
+  position: absolute;
+  inset-block: 0;
+  border-left: 1px solid var(--grid);
+}
+
+.gantt-today {
+  border-left: 1.5px solid var(--series-2);
+}
+
+.gantt-bar {
+  position: absolute;
+  top: 50%;
+  height: 16px;
+  margin-top: -8px;
+  border-right: 2px solid var(--surface);
+  border-radius: 4px;
+}
+
+.gantt-gate {
+  position: absolute;
+  top: 50%;
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  border: 2px solid var(--ink);
+  background: var(--surface);
+  rotate: 45deg;
+}
+
+.gantt-gate.late {
+  border-color: var(--red);
+  background: var(--red);
+}
+
+.gantt-gate.done {
+  background: var(--ink);
+}
+
+/* ------------------------------------------------------------ répartition */
+.share {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  margin: 4px 0 10px;
+}
+
+.share span {
+  border-radius: 3px;
+  background: currentColor;
+}
+
+@media (max-width: 760px) {
+  .gantt-head {
+    display: none;
+  }
+
+  .gantt li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-bottom: 12px;
+  }
+
+  .gantt-name {
+    padding-bottom: 4px;
+  }
+
+  .gantt .gantt-track {
+    height: 26px;
+  }
+
+  .profile li {
+    grid-template-columns: minmax(0, 116px) minmax(60px, 1fr) 58px;
+  }
+
+  .hbars li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+}

@@ -13,11 +13,13 @@ lesquelles il agit. Les descriptions qui suivent reprennent le catalogue défini
 
 \subsection{Administrateur Medicacom}
 
-\textbf{Mission.} Administrer la plateforme et les organisations clientes : référentiels,
-modèles de questionnaires, rôles disponibles et support des tenants.
+\textbf{Mission.} Administrer la plateforme pour le compte de Medicacom et assister les
+utilisateurs.
 
-\textbf{Périmètre.} Plateforme — le seul rôle qui franchit la frontière des
-organisations.
+\textbf{Périmètre.} Toute son organisation. Malgré son niveau \code{platform}, aucun écran
+ni aucune route ne lui donne accès aux données d'un autre client : l'isolation ne
+connaît pas d'exception. Créer une nouvelle organisation passe par une commande dédiée,
+sur le serveur.
 
 \textbf{Droits.} Les 41~permissions du catalogue, dont \code{platform.admin}, réservée à
 ce rôle. Un administrateur d'entreprise ne peut ni se l'attribuer ni la placer dans un
@@ -45,8 +47,8 @@ bord.
 \textbf{Périmètre.} Organisation.
 
 \textbf{Droits.} 22~permissions : toutes les lectures, le tableau de bord Direction, la
-validation d'opportunité, la repriorisation du portefeuille, le passage de gate,
-la décision de comité sur la fiche projet et la validation des bénéfices financiers.
+repriorisation du portefeuille, le passage de gate et la décision de comité sur la fiche
+projet.
 
 \textbf{Limitations.} La Direction n'administre pas les comptes et ne renseigne pas le
 questionnaire de diagnostic. Elle le consulte.
@@ -58,8 +60,8 @@ questionnaire de diagnostic. Elle le consulte.
 \textbf{Périmètre.} Département — le seul rôle dont la portée est restreinte par
 rattachement.
 
-\textbf{Droits.} 18~permissions : création et modification d'opportunités, réponse et
-validation du diagnostic, rédaction de fiche projet, tableau de bord de département.
+\textbf{Droits.} 18~permissions : création et modification d'opportunités, réponse au
+diagnostic, rédaction et soumission de la fiche projet, tableau de bord de département.
 
 \textbf{Limitations.} Il consulte les dépendances transverses mais ne modifie rien hors
 de ses départements. Une tentative d'écriture ailleurs répond 403.
@@ -69,7 +71,9 @@ de ses départements. Une tentative d'écriture ailleurs répond 403.
 \textbf{Mission.} Répondre aux questionnaires assignés, documenter les processus et
 proposer des opportunités.
 
-\textbf{Périmètre.} Contributions personnelles.
+\textbf{Périmètre.} Ses départements de rattachement. Le niveau \code{own}, prévu pour
+limiter la vue aux seules contributions personnelles, n'est pas encore plus étroit : ce
+qui distingue un contributeur d'un responsable, ce sont ses permissions.
 
 \textbf{Droits.} 11~permissions, le jeu le plus restreint : lecture de l'organisation et
 de son département, réponse au diagnostic, création et lecture d'opportunités, lecture
@@ -98,18 +102,19 @@ l'administrateur de plateforme, qui écrit dans le référentiel des sources.
 
 \subsection{AI Lead / Data Scientist}
 
-\textbf{Mission.} Analyser les opportunités qualifiées, amender la recommandation avec
-justification, définir les critères de performance et les garde-fous.
+\textbf{Mission.} Analyser les opportunités qualifiées, relancer la recommandation quand
+les faits ont changé, préparer les fiches et participer aux gates.
 
 \textbf{Droits.} 16~permissions, dont \code{recommendation.override}, qui lui est
-exclusive. C'est le seul rôle autorisé à relancer la qualification d'une opportunité.
+exclusive avec l'administrateur Medicacom. Elle relance le moteur de règles ; elle ne
+permet pas d'imposer un autre résultat à la main.
 
 \textbf{Limitations.} Il n'administre pas les comptes.
 
 \subsection{Finance / Contrôle de gestion}
 
-\textbf{Mission.} Instruire CAPEX, OPEX et gains, valider les hypothèses du business
-case, comparer valeur attendue et valeur réalisée.
+\textbf{Mission.} Instruire CAPEX, OPEX et gains, relever les mesures, comparer valeur
+attendue et valeur réalisée.
 
 \textbf{Droits.} 15~permissions, dont \code{finance.manage} et \code{finance.validate}.
 
@@ -123,7 +128,8 @@ incidents, budget de suivi et reporting.
 
 \textbf{Droits.} 15~permissions, dont \code{project.manage}.
 
-\textbf{Limitations.} Il ne valide pas les bénéfices financiers.
+\textbf{Limitations.} Il ne décide pas des gates et ne modifie pas les données
+financières.
 
 \subsection{Auditeur / Lecture seule}
 
@@ -132,7 +138,7 @@ incidents, budget de suivi et reporting.
 \textbf{Droits.} 16~permissions, toutes en lecture, plus \code{audit.read}.
 
 \textbf{Limitations.} Aucune création, modification, suppression ni validation, quel que
-soit le module. Huit tests paramétrés vérifient ce point endpoint par endpoint.
+soit le module. Des tests paramétrés vérifient ce point endpoint par endpoint.
 
 \subsection{Matrice de synthèse}
 
@@ -162,204 +168,300 @@ Auditeur / Lecture seule   & \oui & \non & \non & \non & \non \\
 \end{table}
 
 La colonne \emph{Validation} recouvre des objets différents selon le rôle, ce que le
-tableau ne peut pas montrer. La Direction valide les opportunités, les gates, les
-fiches et les bénéfices. Le responsable de département ne valide que les campagnes de
-diagnostic. Le DSI et l'AI Lead ne valident que les gates de projet. Finance ne valide
-que les bénéfices financiers. La granularité réelle est celle de la permission, pas
-celle de la colonne.
+tableau ne peut pas montrer. La Direction décide des fiches et des gates ; le DSI et
+l'AI Lead, des gates seulement.
 
+\begin{remarque}[Cinq permissions sans effet propre]
+Le catalogue contient cinq permissions qui ne commandent encore aucune action de l'API :
+\code{admin.access} et \code{platform.admin} ne servent qu'à l'interface ;
+\code{diagnostic.validate}, \code{opportunity.validate} et \code{finance.validate}
+attendent des étapes de validation qui n'existent pas. Les coches de validation du
+responsable de département et de Finance relèvent de ce second cas.
+\end{remarque}
+
+\Needspace{12\baselineskip}
 \section{Cas d'utilisation}
+
+Trois diagrammes : la vue générale, puis deux sous-systèmes détaillés.
 
 \subsection{Vue générale}
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[scale=0.92, transform shape]
+\begin{tikzpicture}[scale=0.82, transform shape]
   % --- acteurs à gauche
-  \node[acteur] (dir)   at (0,4.6)  {Direction Générale};
-  \node[acteur] (resp)  at (0,3.0)  {Responsable de département};
-  \node[acteur] (contrib) at (0,1.4) {Contributeur métier};
-  \node[acteur] (adm)   at (0,-0.2) {Administrateur entreprise};
-
+  \node[acteur] (dir)     at (0,4.0)  {Direction Générale};
+  \node[acteur] (resp)    at (0,2.0)  {Responsable de département};
+  \node[acteur] (contrib) at (0,0.2)  {Contributeur métier};
+  \node[acteur] (adm)     at (0,-1.4) {Administrateur entreprise};
+  \node[acteur] (audit)   at (0,-3.0) {Auditeur};
   % --- acteurs à droite
-  \node[acteur] (dsi)   at (12,4.6) {DSI / Architecte};
-  \node[acteur] (data)  at (12,3.0) {Data Office};
-  \node[acteur] (ai)    at (12,1.4) {AI Lead};
-  \node[acteur] (fin)   at (12,-0.2){Finance};
-  \node[acteur] (pmo)   at (12,-1.8){PMO};
-  \node[acteur] (audit) at (0,-1.8) {Auditeur};
-
+  \node[acteur] (dsi)  at (16.5,4.0)  {DSI /\\ Architecte};
+  \node[acteur] (data) at (16.5,2.3)  {Data Office};
+  \node[acteur] (ai)   at (16.5,0.6)  {AI Lead};
+  \node[acteur] (fin)  at (16.5,-1.2) {Finance};
+  \node[acteur] (pmo)  at (16.5,-3.0) {PMO};
   % --- système
   \begin{scope}[on background layer]
-    \draw[draw=medicaBorder, fill=medicaBg, rounded corners=8pt]
-      (2.7,-2.9) rectangle (9.3,5.6);
+    \draw[draw=medicaBorder, fill=medicaBg, rounded corners=8pt] (2.4,-3.8) rectangle (14.1,6.1);
   \end{scope}
-  \node[font=\small\bfseries, text=medicaDeep] at (6,5.25) {Medicacom AOI Transformation};
+  \node[font=\small\bfseries, text=medicaDeep] at (8.3,5.7) {Medicacom AOI Transformation};
+  \node[cas] (connect) at (8.3,5.0) {Se connecter};
 
-  \node[cas] (connect) at (6,4.45) {Se connecter};
-  \node[cas] (diag)    at (4.4,3.5) {Réaliser le diagnostic};
-  \node[cas] (repond)  at (7.6,3.5) {Répondre au questionnaire};
-  \node[cas] (opp)     at (4.4,2.5) {Créer une opportunité};
-  \node[cas] (qualif)  at (7.6,2.5) {Qualifier l'opportunité};
-  \node[cas] (reco)    at (4.4,1.5) {Consulter la recommandation};
-  \node[cas] (over)    at (7.6,1.5) {Amender la recommandation};
-  \node[cas] (prio)    at (4.4,0.5) {Prioriser le portefeuille};
-  \node[cas] (fiche)   at (7.6,0.5) {Générer la fiche projet};
-  \node[cas] (valid)   at (4.4,-0.5) {Valider en comité};
-  \node[cas] (suivi)   at (7.6,-0.5) {Suivre le projet};
-  \node[cas] (roi)     at (4.4,-1.5) {Consulter le ROI};
-  \node[cas] (admin)   at (7.6,-1.5) {Administrer l'organisation};
-  \node[cas] (journal) at (6,-2.4) {Consulter le journal d'audit};
+  \node[cas] (prio)   at (5.3,4.0)  {Prioriser le portefeuille};
+  \node[cas] (valid)  at (5.3,2.95) {Décider en comité};
+  \node[cas] (soum)   at (5.3,1.9)  {Soumettre au comité};
+  \node[cas] (opp)    at (5.3,0.85) {Créer une opportunité};
+  \node[cas] (diag)   at (5.3,-0.2) {Réaliser le diagnostic};
+  \node[cas] (admin)  at (5.3,-1.4) {Administrer l'organisation};
+  \node[cas] (journal)at (5.3,-3.0) {Consulter le journal d'audit};
 
-  % --- associations principales
-  \foreach \a in {dir,resp,contrib,adm,audit}
-    \draw[lien] (\a.east) -- (connect.west);
-  \foreach \a in {dsi,data,ai,fin,pmo}
-    \draw[lien] (\a.west) -- (connect.east);
+  \node[cas] (gate)   at (11.1,4.0)  {Franchir une gate};
+  \node[cas] (appli)  at (11.1,2.95) {Tenir le référentiel applicatif};
+  \node[cas] (source) at (11.1,1.9)  {Tenir les sources de données};
+  \node[cas] (recalc) at (11.1,0.6)  {Recalculer la recommandation};
+  \node[cas] (cout)   at (11.1,-0.7) {Saisir coûts et gains};
+  \node[cas] (roi)    at (11.1,-1.75){Consulter la valeur et le ROI};
+  \node[cas] (suivi)  at (11.1,-3.0) {Piloter un projet};
 
-  \draw[lien] (dir.east)   -- (prio.west);
-  \draw[lien] (dir.east)   -- (valid.west);
-  \draw[lien] (dir.east)   -- (roi.west);
-  \draw[lien] (resp.east)  -- (opp.west);
-  \draw[lien] (resp.east)  -- (diag.west);
-  \draw[lien] (contrib.east) -- (repond.west);
-  \draw[lien] (contrib.east) -- (opp.west);
-  \draw[lien] (adm.east)   -- (admin.west);
-  \draw[lien] (audit.east) -- (journal.west);
-
-  \draw[lien] (dsi.west)   -- (qualif.east);
-  \draw[lien] (data.west)  -- (repond.east);
-  \draw[lien] (ai.west)    -- (over.east);
-  \draw[lien] (ai.west)    -- (reco.east);
-  \draw[lien] (fin.west)   -- (roi.east);
-  \draw[lien] (pmo.west)   -- (suivi.east);
-  \draw[lien] (pmo.west)   -- (fiche.east);
-
-  % --- dépendance interne
-  \draw[-{Stealth[length=4pt]}, dashed, draw=medicaGreen] (opp) -- node[midway, above, font=\tiny, text=medicaGreen] {\guillemotleft include\guillemotright} (qualif);
+  \foreach \a/\b in {dir/prio, dir/valid, resp/soum, resp/opp, resp/diag, contrib/opp,
+                     contrib/diag, adm/admin, adm/journal, audit/journal}
+    \draw[lien] (\a.east) -- (\b.west);
+  \foreach \a/\b in {dsi/gate, dsi/appli, data/source, ai/recalc, ai/gate, fin/cout,
+                     fin/roi, pmo/roi, pmo/suivi}
+    \draw[lien] (\a.west) -- (\b.east);
 \end{tikzpicture}
 \caption{Diagramme de cas d'utilisation général}
 \label{fig:uc-general}
 \end{figure}
 
-La relation \guillemotleft~include~\guillemotright{} entre la création d'une opportunité
-et sa qualification n'est pas décorative : dans le code, l'endpoint de création appelle
-systématiquement le moteur de qualification avant de répondre. Il n'existe pas
-d'opportunité non qualifiée.
+Pour rester lisible, la figure ne montre que les liens qui caractérisent chaque rôle.
+La connexion est commune à tous les acteurs. La Direction franchit elle aussi les
+gates, et l'AI Lead et le PMO peuvent également soumettre une fiche.
+
+Créer une opportunité inclut toujours sa qualification : l'endpoint de création appelle
+le moteur de règles avant de répondre. Il n'existe pas d'opportunité non qualifiée.
 
 \subsection{Sous-système Diagnostic et Readiness}
 
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[scale=0.95, transform shape]
-  \node[acteur] (resp) at (0,2.2) {Responsable de département};
-  \node[acteur] (dsi)  at (0,0.8) {DSI / Data Office};
-  \node[acteur] (dir)  at (0,-0.6) {Direction};
+  \node[acteur] (resp) at (0,1.9) {Responsable de département};
+  \node[acteur] (contrib) at (0,0.5) {Contributeur métier};
+  \node[acteur] (dsi)  at (0,-0.9) {DSI / Data Office};
+  \node[acteur] (dir)  at (13.6,-0.9) {Direction};
 
   \begin{scope}[on background layer]
-    \draw[draw=medicaBorder, fill=medicaBg, rounded corners=8pt] (2.8,-1.6) rectangle (10.4,3.1);
+    \draw[draw=medicaBorder, fill=medicaBg, rounded corners=8pt] (2.2,-1.8) rectangle (11.8,3.1);
   \end{scope}
-  \node[font=\small\bfseries, text=medicaDeep] at (6.6,2.75) {Module M2 / M5};
+  \node[font=\small\bfseries, text=medicaDeep] at (7.1,2.75) {Modules M2 et M5};
 
-  \node[cas] (camp)  at (4.6,2.0) {Ouvrir une campagne};
-  \node[cas] (note)  at (4.6,1.0) {Noter une dimension};
-  \node[cas] (preuve)at (4.6,0.0) {Joindre une preuve};
-  \node[cas] (calc)  at (8.4,1.5) {Calculer le readiness};
-  \node[cas] (bloq)  at (8.4,0.5) {Identifier les dimensions bloquantes};
-  \node[cas] (exp)   at (8.4,-0.6) {Exporter le diagnostic};
-  \node[cas] (valcamp) at (4.6,-1.0) {Valider la campagne};
+  \node[cas] (camp)  at (4.6,1.9) {Ouvrir une campagne};
+  \node[cas] (note)  at (4.6,0.5) {Noter une dimension};
+  \node[cas] (preuve)at (4.6,-0.9) {Joindre une preuve};
+  \node[cas] (calc)  at (9.4,1.9) {Calculer le readiness};
+  \node[cas, text width=2.8cm] (bloq)  at (9.4,0.5) {Signaler les dimensions bloquantes};
+  \node[cas] (exp)   at (9.4,-0.9) {Exporter en CSV};
 
   \draw[lien] (resp.east) -- (camp.west);
-  \draw[lien] (resp.east) -- (valcamp.west);
+  \draw[lien] (resp.east) -- (note.west);
+  \draw[lien] (contrib.east) -- (note.west);
   \draw[lien] (dsi.east)  -- (note.west);
   \draw[lien] (dsi.east)  -- (preuve.west);
-  \draw[lien] (dir.east)  -- (exp.west);
-  \draw[lien] (dir.east)  -- (calc.west);
+  \draw[lien] (dir.west)  -- (exp.east);
 
-  \draw[-{Stealth[length=4pt]}, dashed, draw=medicaGreen] (note) -- node[midway, above, font=\tiny, text=medicaGreen] {\guillemotleft include\guillemotright} (calc);
-  \draw[-{Stealth[length=4pt]}, dashed, draw=medicaGreen] (calc) -- node[midway, right, font=\tiny, text=medicaGreen] {\guillemotleft extend\guillemotright} (bloq);
+  \draw[fleche, dashed] (note) -- node[txt, fill=medicaBg, sloped, above] {\guillemotleft include\guillemotright} (calc);
+  \draw[fleche, dashed] (bloq) -- node[txt, fill=medicaBg, right] {\guillemotleft extend\guillemotright} (calc);
 \end{tikzpicture}
 \caption{Cas d'utilisation du diagnostic et du calcul de readiness}
 \label{fig:uc-diagnostic}
 \end{figure}
 
-\subsection{Sous-système Portefeuille et Valeur}
+\subsection{Sous-système Décision, Projet et Valeur}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.9, transform shape]
+  \node[acteur] (resp) at (0,3.0)  {Responsable de département};
+  \node[acteur] (dir)  at (0,0.9) {Direction};
+  \node[acteur] (pmo)  at (14.6,0.9) {PMO};
+  \node[acteur] (fin)  at (14.6,-1.3) {Finance};
+
+  \begin{scope}[on background layer]
+    \draw[draw=medicaBorder, fill=medicaBg, rounded corners=8pt] (2.6,-2.3) rectangle (12.7,4.3);
+  \end{scope}
+  \node[font=\small\bfseries, text=medicaDeep] at (7.65,3.95) {Modules M7, M8, M9, M10 et M12};
+
+  \node[cas] (soum)  at (4.7,3.0) {Soumettre la fiche};
+  \node[cas] (dec)   at (4.7,1.6) {Rendre la décision};
+  \node[cas] (gate)  at (4.7,0.2) {Décider d'une gate};
+  \node[cas] (prio)  at (4.7,-1.3) {Régler les critères};
+  \node[cas] (notif) at (9.6,3.0) {Notifier l'intéressé};
+  \node[cas] (proj)  at (9.6,1.6) {Ouvrir le projet};
+  \node[cas] (suivi) at (9.6,0.2) {Suivre risques et tâches};
+  \node[cas] (cout)  at (9.6,-1.3) {Saisir coûts, gains, mesures};
+
+  \draw[lien] (resp.east) -- (soum.west);
+  \draw[lien] (dir.east) -- (dec.west);
+  \draw[lien] (dir.east) -- (gate.west);
+  \draw[lien] (dir.east) -- (prio.west);
+  \draw[lien] (pmo.west) -- (suivi.east);
+  \draw[lien] (fin.west) -- (cout.east);
+
+  \draw[fleche, dashed] (soum) -- node[txt, fill=medicaBg, above] {\guillemotleft include\guillemotright} (notif);
+  \draw[fleche, dashed] (dec) -- node[txt, fill=medicaBg, sloped, above, pos=0.45] {\guillemotleft include\guillemotright} (notif);
+  \draw[fleche, dashed] (proj) -- node[txt, fill=medicaBg, below, pos=0.45] {\guillemotleft extend\guillemotright} (dec);
+\end{tikzpicture}
+\caption{Cas d'utilisation de la décision, du suivi de projet et de la valeur}
+\label{fig:uc-portefeuille}
+\end{figure}
+
+L'ouverture du projet étend la décision du comité : elle n'a lieu que si celui-ci
+approuve, et seulement si l'opportunité n'a pas encore de projet.
+
+\section{Circuit de décision}
+\label{sec:circuit}
+
+C'est le cœur métier de la plateforme : le passage d'une idée à un projet financé.
+Le statut d'une fiche ne se saisit jamais. Il résulte d'une transition, et les
+transitions permises sont définies à un seul endroit, \code{domain/workflow.py}.
+
+\subsection{États d'une fiche}
 
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[scale=0.95, transform shape]
-  \node[acteur] (dir) at (0,2.2) {Direction};
-  \node[acteur] (fin) at (0,0.8) {Finance};
-  \node[acteur] (pmo) at (0,-0.6) {PMO};
-
-  \begin{scope}[on background layer]
-    \draw[draw=medicaBorder, fill=medicaBg, rounded corners=8pt] (2.8,-2.2) rectangle (10.4,3.1);
-  \end{scope}
-  \node[font=\small\bfseries, text=medicaDeep] at (6.6,2.75) {Modules M7 / M8 / M9 / M10};
-
-  \node[cas] (prio)  at (4.6,2.0) {Ajuster les pondérations};
-  \node[cas] (recalc)at (8.4,2.0) {Recalculer le classement};
-  \node[cas] (fiche) at (4.6,1.0) {Générer la fiche projet};
-  \node[cas] (dec)   at (8.4,1.0) {Rendre la décision de comité};
-  \node[cas] (cout)  at (4.6,0.0) {Saisir coûts et gains};
-  \node[cas] (bc)    at (8.4,0.0) {Calculer le business case};
-  \node[cas] (gate)  at (4.6,-1.0) {Passer une gate};
-  \node[cas] (suivi) at (8.4,-1.0) {Suivre l'avancement};
-  \node[cas] (roi)   at (6.5,-1.9) {Comparer valeur promise et réalisée};
-
-  \draw[lien] (dir.east) -- (prio.west);
-  \draw[lien] (dir.east) -- (fiche.west);
-  \draw[lien] (fin.east) -- (cout.west);
-  \draw[lien] (fin.east) -- (roi.west);
-  \draw[lien] (pmo.east) -- (gate.west);
-  \draw[lien] (pmo.east) -- (suivi.west);
-
-  \draw[-{Stealth[length=4pt]}, dashed, draw=medicaGreen] (prio) -- node[midway, above, font=\tiny, text=medicaGreen] {\guillemotleft include\guillemotright} (recalc);
-  \draw[-{Stealth[length=4pt]}, dashed, draw=medicaGreen] (cout) -- node[midway, above, font=\tiny, text=medicaGreen] {\guillemotleft include\guillemotright} (bc);
-  \draw[-{Stealth[length=4pt]}, dashed, draw=medicaGreen] (fiche) -- node[midway, above, font=\tiny, text=medicaGreen] {\guillemotleft extend\guillemotright} (dec);
+  \node[initial] (i) at (-2.4,0) {};
+  \node[etat] (b) at (0,0) {Brouillon};
+  \node[etat] (s) at (6,0) {Soumise au comité};
+  \node[etat, draw=medicaTeal] (a) at (12.4,2.4) {Approuvée};
+  \node[etat, draw=medicaRed] (r) at (12.4,0) {Rejetée};
+  \node[etat, draw=medicaAmber] (v) at (3,-3.4) {En révision};
+  \draw[flecheaccent] (i) -- (b);
+  \draw[flecheaccent] (b) -- node[txt, above] {Soumettre} (s);
+  \draw[flecheaccent] (s.north east) -- node[txt, sloped, above=1pt] {Approuver} (a.west);
+  \draw[flecheaccent] (s.east) -- node[txt, below=1pt] {Rejeter, avec motif} (r.west);
+  \draw[flecheaccent] ([xshift=0.6cm]s.south) |- node[txt, pos=0.25, right] {Demander une révision,\\avec motif} (v.east);
+  \draw[flecheaccent] (v.north east) -- node[txt, sloped, above, pos=0.42] {Resoumettre} ([xshift=-0.8cm]s.south);
+  \draw[flecheaccent] (v.west) -| node[txt, pos=0.75, left] {Nouvelle\\version} (b.south);
 \end{tikzpicture}
-\caption{Cas d'utilisation de la priorisation, de la fiche projet et de la valeur}
-\label{fig:uc-portefeuille}
+\caption{États d'une fiche projet et transitions permises}
+\label{fig:etats-fiche}
 \end{figure}
+
+Trois règles s'y ajoutent.
+
+\begin{itemize}
+  \item Soumettre \textbf{fige une version} de la fiche. C'est elle que le comité juge,
+    et elle ne peut plus changer tant qu'il n'a pas répondu.
+  \item Un refus ou une demande de révision \textbf{doit être motivé}. Sans commentaire,
+    l'API répond 422.
+  \item Le rejet est \textbf{définitif}. Un dossier passé en comité ne peut plus être
+    supprimé.
+\end{itemize}
+
+\subsection{De l'accord au projet}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.95, transform shape]
+  \node[part] (r) at (0,0) {Responsable};
+  \node[part] (a) at (6.2,0) {Application};
+  \node[part] (c) at (12.4,0) {Comité};
+  \foreach \n in {r,a,c} \draw[vie] (\n.south) -- ++(0,-8.1);
+  \draw[msg] (0,-1.0) -- node[txt] {soumet la fiche} (6.2,-1.0);
+  \node[etape] at (6.2,-1.75) {fige la version, opportunité «~En attente~»};
+  \draw[retour] (6.2,-2.5) -- node[txt] {notification} (12.4,-2.5);
+  \draw[msg] (12.4,-3.3) -- node[txt] {approuve} (6.2,-3.3);
+  \node[draw=medicaAccent, rounded corners=3pt, minimum width=8.2cm, minimum height=3.2cm] at (6.2,-5.4) {};
+  \node[font=\scriptsize\bfseries, text=medicaDeep, anchor=west] at (2.2,-4.05) {une seule transaction};
+  \node[etape] at (6.2,-4.6) {fiche «~Approuvée~»};
+  \node[etape] at (6.2,-5.4) {projet créé avec ses cinq phases, s'il n'existe pas};
+  \node[etape] at (6.2,-6.25) {l'opportunité prend la phase du projet};
+  \draw[retour] (6.2,-7.6) -- node[txt] {notification} (0,-7.6);
+\end{tikzpicture}
+\caption{Une approbation, de la soumission à l'ouverture du projet}
+\label{fig:sequence-comite}
+\end{figure}
+
+La transaction unique a une conséquence simple : on ne trouvera jamais une fiche
+approuvée sans projet, ni un projet sans la décision qui l'a autorisé. Si une étape
+échoue, aucune n'a eu lieu.
+
+\subsection{Vie d'un projet}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.92, transform shape]
+  \foreach \n/\t [count=\i] in {q/Qualification, c/Cadrage, p/POC, l/Pilote, m/Production}
+    \node[blocaccent, text width=2.1cm, minimum height=0.9cm] (\n) at (3.5*\i,0) {\t};
+  \foreach \a/\b in {q/c, c/p, p/l, l/m} \draw[flecheaccent] (\a) -- node[above, font=\scriptsize, inner sep=2pt] {gate} (\b);
+  \node[blocsombre, text width=2.1cm, minimum height=0.8cm] (ok) at (7,1.7) {Fiche approuvée};
+  \draw[fleche] (ok) -- (c);
+
+  \node[etat, draw=medicaAccent] (act) at (6,-2.2) {Actif};
+  \node[etat, draw=medicaAmber] (sus) at (6,-4.6) {Suspendu};
+  \node[etat, draw=medicaTeal] (ter) at (14.2,-2.2) {Terminé};
+  \node[etat, draw=medicaRed] (arr) at (14.2,-4.6) {Arrêté};
+  \draw[fleche] ([xshift=-0.5cm]act.south) -- node[txt, left] {suspendre} ([xshift=-0.5cm]sus.north);
+  \draw[fleche] ([xshift=0.5cm]sus.north) -- node[txt, right] {reprendre} ([xshift=0.5cm]act.south);
+  \draw[fleche] (act.east) -- node[txt, above] {dernière gate validée} (ter.west);
+  \draw[fleche] (act.south east) -- node[txt, sloped] {gate refusée, avec motif} (arr.west);
+\end{tikzpicture}
+\caption{Les cinq phases d'un projet (en haut) et ses statuts (en bas)}
+\label{fig:vie-projet}
+\end{figure}
+
+Aucune phase ne se saute et aucune ne se modifie à la main : franchir la gate de la
+phase en cours est le seul moyen d'avancer. À une gate, le comité peut aussi demander un
+complément ; le projet reste alors dans sa phase et la demande est conservée. Après
+chaque décision, l'opportunité d'origine reprend la phase du projet, pour que le
+portefeuille et les tableaux de bord disent la même chose.
 
 \section{Modèle de données}
 
-Le schéma compte \textbf{34~tables}, dont quatre tables d'association. Les diagrammes qui
-suivent le découpent en quatre domaines pour rester lisibles. Les noms sont ceux des
-classes SQLAlchemy réelles, la table physique étant précisée lorsqu'elle diffère.
+Le schéma compte \textbf{36~tables}, dont quatre tables d'association. Les diagrammes qui
+suivent le découpent en cinq domaines pour rester lisibles. Les noms sont ceux des
+classes SQLAlchemy réelles, la table physique étant précisée lorsqu'elle diffère. Seuls
+les attributs les plus parlants sont montrés, et \code{organization\_id}, présent sur
+toute table métier, n'est pas répété.
 
 \subsection{Domaine A — Organisation et contrôle d'accès}
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[scale=0.9, transform shape, every node/.style={font=\scriptsize}]
+\begin{tikzpicture}[scale=0.95, transform shape]
   \node[classe] (org) at (0,0) {\umlclasse{Organization}{
-    \underline{id} : int\\ name, code (unique)\\ industry, country\\ description}};
-  \node[classe] (site) at (-4.6,-2.9) {\umlclasse{Site}{
-    \underline{id} : int\\ \textit{organization\_id} FK\\ name, code\\ city, country, site\_type}};
-  \node[classe] (dept) at (0,-2.9) {\umlclasse{Department}{
-    \underline{id} : int\\ \textit{organization\_id} FK\\ \textit{site\_id} FK\\ name, code, family\\ head\_name}};
-  \node[classe] (user) at (5,-2.9) {\umlclasse{User (app\_user)}{
-    \underline{id} : int\\ \textit{organization\_id} FK\\ \textit{department\_id} FK\\ email (unique)\\ full\_name, job\_title\\ hashed\_password\\ is\_active, is\_superuser\\ last\_login\_at}};
-  \node[classe] (role) at (5,-6.6) {\umlclasse{Role}{
-    \underline{id} : int\\ \textit{organization\_id} FK\\ code, label\\ scope\_level\\ is\_system, is\_platform}};
-  \node[classe] (perm) at (0,-6.6) {\umlclasse{Permission}{
-    \underline{id} : int\\ code (unique)\\ label, module, group}};
+    \underline{id} : int\\ name, code (unique)\\ industry, country\\ scoring\_weights : JSON}};
+  \node[classe] (site) at (-6.1,0) {\umlclasse{Site}{
+    \underline{id} : int\\ name, code\\ city, country\\ site\_type}};
+  \node[classe] (dept) at (-6.1,-4) {\umlclasse{Department}{
+    \underline{id} : int\\ \textit{site\_id} FK\\ name, code\\ family, head\_name}};
+  \node[classe] (user) at (0,-4) {\umlclasse{User (app\_user)}{
+    \underline{id} : int\\ \textit{department\_id} FK\\ email (unique)\\ hashed\_password\\
+    is\_active, is\_superuser\\ token\_version : int}};
+  \node[classe] (role) at (5.4,-4) {\umlclasse{Role}{
+    \underline{id} : int\\ code, label\\ scope\_level\\ is\_system}};
+  \node[classe] (perm) at (5.4,-7.6) {\umlclasse{Permission}{
+    \underline{id} : int\\ code (unique)\\ label, module}};
+  \node[classe] (login) at (0,-7.9) {\umlclasse{LoginAttempt}{
+    \underline{id} : int\\ email, ip\_address\\ created\_at}};
 
-  \draw[lien] (org.west) -| node[near start, above, font=\tiny] {1..*} (site.north);
-  \draw[lien] (org.south) -- node[midway, right, font=\tiny] {1..*} (dept.north);
-  \draw[lien] (org.east) -| node[near start, above, font=\tiny] {1..*} (user.north);
-  \draw[lien] (org.east) -| ([xshift=0.6cm]role.north);
-  \draw[lien] (dept.east) -- node[midway, above, font=\tiny] {0..1} (user.west);
-  \draw[lien] (user.south) -- node[midway, right, font=\tiny] {\textit{user\_role} *..*} (role.north);
-  \draw[lien] (role.west) -- node[midway, above, font=\tiny] {\textit{role\_permission} *..*} (perm.east);
-  \draw[lien, dashed] (user.west) -- node[midway, below, font=\tiny] {\textit{user\_department} *..*} (dept.east);
+  \draw[lien] (org.west) -- node[txt] {1..*} (site.east);
+  \draw[lien] (site.south) -- node[txt] {1..*} (dept.north);
+  \draw[lien] (org.south) -- node[txt] {1..*} (user.north);
+  \draw[lien] (org.east) -| node[txt, pos=0.75] {1..*} (role.north);
+  \draw[lien] (org.south west) -- node[txt, pos=0.6] {1..*} (dept.north east);
+  \draw[lien] (dept.east) -- node[txt] {\textit{user\_department}\\ *..*} (user.west);
+  \draw[lien] (user.east) -- node[txt] {\textit{user\_role}\\ *..*} (role.west);
+  \draw[lien] (role.south) -- node[txt] {\textit{role\_permission} *..*} (perm.north);
 \end{tikzpicture}
 \caption{Domaine A — Organisation et contrôle d'accès}
 \label{fig:classes-rbac}
 \end{figure}
 
-Quatre points méritent commentaire.
+Cinq points méritent commentaire.
 
 \begin{itemize}
   \item La table \code{User} s'appelle physiquement \code{app\_user}, \code{user} étant
@@ -368,85 +470,121 @@ Quatre points méritent commentaire.
     regroupent, portent un \code{organization\_id}. Deux organisations partagent donc le
     même catalogue de permissions mais ont chacune leurs rôles.
   \item \code{User.department\_id} coexiste avec la table d'association
-    \code{user\_department}. Le premier désigne le département principal et sert de
-    repli ; la seconde porte les rattachements multiples. Cette coexistence est le
-    résultat d'une migration qui devait préserver les données existantes.
-  \item \code{Role.scope\_level} porte le périmètre par défaut. Le périmètre effectif
-    d'un utilisateur est le plus large de ceux de ses rôles.
+    \code{user\_department}. Le premier désigne le département principal ; la seconde
+    porte les rattachements multiples. Une table \code{user\_site}, non dessinée, joue le
+    même rôle pour les sites.
+  \item \code{token\_version} rend les sessions révocables. Chaque jeton porte le numéro
+    en vigueur à son émission ; l'augmenter ferme toutes les sessions du compte.
+  \item \code{LoginAttempt} n'a aucun lien : elle retient les échecs de connexion, y
+    compris pour des adresses qui ne correspondent à aucun compte.
 \end{itemize}
 
-\subsection{Domaine B — Diagnostic, architecture et opportunités}
+\subsection{Domaine B — Diagnostic et référentiel AS-IS}
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[scale=0.88, transform shape, every node/.style={font=\scriptsize}]
+\begin{tikzpicture}[scale=0.95, transform shape]
   \node[classe] (ass) at (0,0) {\umlclasse{Assessment}{
-    \underline{id} : int\\ \textit{organization\_id} FK\\ \textit{site\_id}, \textit{department\_id} FK\\ name, campaign, status\\ blocking\_threshold\\ completion\_rate}};
-  \node[classe] (resp) at (0,-3.4) {\umlclasse{AssessmentResponse}{
-    \underline{id} : int\\ \textit{assessment\_id} FK\\ axis, dimension\_code\\ dimension\_label, question\\ score (0--5), weight\\ confidence (0--1)\\ evidence, is\_critical}};
-  \node[classe] (opp) at (5.8,-1.2) {\umlclasse{Opportunity}{
-    \underline{id} : int\\ \textit{organization\_id} FK\\ \textit{department\_id}, \textit{site\_id} FK\\ \textit{process\_id} FK\\ code, title, summary\\ as\_is\_context, pain\_points\\ answers : JSON\\ 15 faits de qualification\\ 6 composantes de score\\ risk\_probability, risk\_impact\\ priority\_score, rank, wave\\ score\_explanation : JSON}};
-  \node[classe] (reco) at (11.4,0.2) {\umlclasse{AIRecommendation}{
-    \underline{id} : int\\ \textit{opportunity\_id} FK (1:1)\\ ai\_type, ai\_type\_label\\ solution\_pattern\\ rationale, confidence\\ fired\_rules : JSON\\ alternatives : JSON\\ guardrails : JSON}};
-  \node[classe] (dep) at (11.4,-3.4) {\umlclasse{Dependency}{
-    \underline{id} : int\\ \textit{source\_opportunity\_id} FK\\ \textit{target\_opportunity\_id} FK\\ kind, asset\_ref, label\\ strength, is\_blocking}};
-  \node[classe] (arch) at (5.8,-5.9) {\umlclasse{Process / Application / DataSource / KPI}{
-    Référentiel AS-IS, chacun rattaché à l'organisation\\
-    DataSource : quality\_score, has\_ground\_truth\\
-    KPI : baseline, target, current}};
-
-  \draw[lien] (ass.south) -- node[midway, right, font=\tiny] {1..*} (resp.north);
-  \draw[lien] (opp.east) -- node[midway, above, font=\tiny] {1..1} (reco.west);
-  \draw[lien] (opp.east) -| node[near start, below, font=\tiny] {*..*} (dep.west);
-  \draw[lien] (opp.south) -- node[midway, right, font=\tiny] {0..1} (arch.north);
+    \underline{id} : int\\ \textit{site\_id}, \textit{department\_id} FK\\ name, campaign, status\\ blocking\_threshold\\ completion\_rate}};
+  \node[classe] (resp) at (0,-4.2) {\umlclasse{AssessmentResponse}{
+    \underline{id} : int\\ \textit{assessment\_id} FK\\ axis, dimension\_code\\ score (0--5), weight\\ confidence (0--1)\\ evidence, is\_critical}};
+  \node[classe] (dept) at (6,0) {\umlclasse{Department}{\underline{id} : int\\ name, code}};
+  \node[classe] (proc) at (6,-4.2) {\umlclasse{Process}{
+    \underline{id} : int\\ \textit{department\_id} FK\\ name, maturity\\ volume\_per\_month\\ is\_gxp}};
+  \node[classe] (app) at (11.2,0) {\umlclasse{Application}{
+    \underline{id} : int\\ name, category\\ criticality\\ validated\_gxp}};
+  \node[classe] (ds) at (11.2,-4.2) {\umlclasse{DataSource}{
+    \underline{id} : int\\ \textit{application\_id} FK\\ name, kind\\ quality\_score\\ has\_ground\_truth\\ personal\_data}};
+  \draw[lien] (ass.south) -- node[txt] {1..*} (resp.north);
+  \draw[lien] (dept.west) -- node[txt] {0..*} (ass.east);
+  \draw[lien] (dept.south) -- node[txt] {0..*} (proc.north);
+  \draw[lien] (app.south) -- node[txt] {0..*} (ds.north);
 \end{tikzpicture}
-\caption{Domaine B — Diagnostic, référentiel d'architecture et opportunités}
+\caption{Domaine B — Diagnostic de maturité et référentiel de l'existant}
 \label{fig:classes-diagnostic}
+\end{figure}
+
+\subsection{Domaine C — De l'opportunité à la décision}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.93, transform shape]
+  \node[classe] (opp) at (0,0) {\umlclasse{Opportunity}{
+    \underline{id} : int\\ \textit{department\_id}, \textit{site\_id} FK\\ \textit{process\_id} FK\\ code, title, phase, status\\
+    answers : JSON\\ 15 faits de qualification\\ 6 critères de score\\ risk\_probability, risk\_impact\\
+    priority\_score, rank, wave\\ score\_explanation : JSON}};
+  \node[classe] (reco) at (-5.6,1.2) {\umlclasse{AIRecommendation}{
+    \underline{id} : int\\ \textit{opportunity\_id} FK\\ ai\_type, solution\_pattern\\ rationale, confidence\\ fired\_rules : JSON\\ alternatives : JSON\\ guardrails : JSON}};
+  \node[classe] (dep) at (-5.6,-3.6) {\umlclasse{Dependency}{
+    \underline{id} : int\\ \textit{source}, \textit{target} FK\\ kind, label\\ strength, is\_blocking}};
+  \node[classe] (doc) at (6,1.2) {\umlclasse{Document}{
+    \underline{id} : int\\ \textit{opportunity\_id} FK\\ code, title, status\\ current\_version\\ \textit{submitted\_by\_id} FK\\ submitted\_at}};
+  \node[classe] (ver) at (6,-3.0) {\umlclasse{Version}{
+    \underline{id} : int\\ \textit{document\_id} FK\\ number, label\\ content : JSON\\ change\_summary}};
+  \node[classe] (appr) at (0,-5.2) {\umlclasse{Approval}{
+    \underline{id} : int\\ \textit{document\_id}, \textit{project\_id} FK\\ \textit{approver\_user\_id} FK\\ version\_number, stage\_code\\ decision, comment\\ decided\_on}};
+  \draw[lien] (opp.west |- reco.east) -- node[txt] {1..1} (reco.east);
+  \draw[lien] (opp.south west) -- node[txt] {*..*} (dep.north east);
+  \draw[lien] (opp.east |- doc.west) -- node[txt] {0..*} (doc.west);
+  \draw[lien] (doc.south) -- node[txt] {1..*} (ver.north);
+  \draw[lien] (doc.south west) -- node[txt, pos=0.55] {0..*} (appr.north east);
+\end{tikzpicture}
+\caption{Domaine C — Opportunité, recommandation et circuit de décision}
+\label{fig:classes-decision}
 \end{figure}
 
 La table \code{opportunity} est la plus large du schéma avec 48~colonnes. Elle regroupe
 trois familles d'information : le contexte métier rédigé, quinze faits booléens ou
-numériques qui alimentent le moteur de qualification, et six composantes de score
-assorties du résultat calculé. Le champ \code{score\_explanation}, de type JSON,
-conserve la décomposition du score au moment du dernier calcul.
+numériques qui alimentent le moteur de qualification, et six critères de score assortis
+du résultat calculé. Le champ \code{score\_explanation} conserve la décomposition du
+score au moment du dernier calcul.
 
 \code{AIRecommendation} entretient une relation un à un avec l'opportunité. Son nom
-contient « AI » parce qu'elle décrit un type de solution d'intelligence artificielle ;
+contient «~AI~» parce qu'elle décrit un type de solution d'intelligence artificielle ;
 elle est produite par un moteur de règles, non par un modèle.
 
-\subsection{Domaine C — Projets et valeur}
+\code{Approval} sert à la fois au comité et aux gates. \code{version\_number} rattache
+la décision à la version exacte qui a été jugée, \code{stage\_code} à la phase franchie.
+
+\subsection{Domaine D — Projets et valeur}
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[scale=0.88, transform shape, every node/.style={font=\scriptsize}]
+\begin{tikzpicture}[scale=0.93, transform shape]
   \node[classe] (proj) at (0,0) {\umlclasse{Project}{
-    \underline{id} : int\\ \textit{organization\_id} FK\\ \textit{opportunity\_id} FK (1:1)\\ \textit{department\_id} FK\\ code, name, phase, status\\ sponsor, owners\\ budget\_eur, committed\_eur\\ progress, next\_gate\_date}};
-  \node[classe] (stage) at (5.4,1.4) {\umlclasse{Stage}{
-    \underline{id} : int\\ \textit{project\_id} FK\\ code, name, sequence\\ status, gate\_passed\\ gate\_criteria : JSON}};
-  \node[classe] (ms) at (5.4,-1.0) {\umlclasse{Milestone}{
-    \underline{id} : int\\ \textit{project\_id}, \textit{stage\_id} FK\\ name, due\_date\\ status, is\_gate}};
-  \node[classe] (task) at (5.4,-3.2) {\umlclasse{Task}{
-    \underline{id} : int\\ \textit{project\_id}, \textit{stage\_id} FK\\ title, assignee\\ status, due\_date, effort}};
-  \node[classe] (risk) at (0,-3.6) {\umlclasse{Risk}{
-    \underline{id} : int\\ \textit{project\_id} FK\\ \textit{opportunity\_id} FK\\ title, category\\ probability (1--5)\\ impact (1--5)\\ severity, status}};
-  \node[classe] (mit) at (0,-6.4) {\umlclasse{Mitigation}{
-    \underline{id} : int\\ \textit{risk\_id} FK\\ action, owner\\ due\_date, status\\ residual\_prob/impact}};
-  \node[classe] (cost) at (10.6,0.6) {\umlclasse{Cost}{
-    \underline{id} : int\\ \textit{project\_id} FK\\ \textit{opportunity\_id} FK\\ label, category, nature\\ amount\_eur, recurring}};
-  \node[classe] (ben) at (10.6,-2.2) {\umlclasse{Benefit}{
-    \underline{id} : int\\ \textit{opportunity\_id} FK\\ \textit{kpi\_id} FK\\ annual\_amount\_eur\\ realization\_rate\\ pnl\_line}};
-  \node[classe] (meas) at (10.6,-5.0) {\umlclasse{Measurement}{
-    \underline{id} : int\\ \textit{kpi\_id} FK\\ measured\_on, value\\ period\_label, source}};
-
-  \draw[lien] (proj.east) -- node[midway, above, font=\tiny] {1..*} (stage.west);
-  \draw[lien] (proj.east) -- node[midway, above, font=\tiny] {1..*} (ms.west);
-  \draw[lien] (proj.east) -- node[midway, below, font=\tiny] {1..*} (task.west);
-  \draw[lien] (proj.south) -- node[midway, right, font=\tiny] {1..*} (risk.north);
-  \draw[lien] (risk.south) -- node[midway, right, font=\tiny] {1..*} (mit.north);
-  \draw[lien] (stage.east) -| (cost.north);
-  \draw[lien] (ben.west) -- node[midway, above, font=\tiny] {0..1} (task.east);
+    \underline{id} : int\\ \textit{opportunity\_id} FK\\ \textit{department\_id} FK\\ code, name\\ phase, status\\ budget\_eur, committed\_eur\\ progress, next\_gate\_date}};
+  \node[classe] (stage) at (-5.6,1.4) {\umlclasse{Stage}{
+    \underline{id} : int\\ code, name, sequence\\ gate\_passed\\ gate\_criteria : JSON}};
+  \node[classe] (ms) at (-5.6,-1.7) {\umlclasse{Milestone}{
+    \underline{id} : int\\ name, due\_date\\ status, is\_gate}};
+  \node[classe] (task) at (-5.6,-4.4) {\umlclasse{Task}{
+    \underline{id} : int\\ title, assignee\\ status, due\_date}};
+  \node[classe] (issue) at (-1.6,-4.4) {\umlclasse{Issue}{
+    \underline{id} : int\\ title, severity\\ status}};
+  \node[classe] (risk) at (1.9,-4.4) {\umlclasse{Risk}{
+    \underline{id} : int\\ title, category\\ probability (1--5)\\ impact (1--5)}};
+  \node[classe] (mit) at (1.9,-7.4) {\umlclasse{Mitigation}{
+    \underline{id} : int\\ action, owner\\ due\_date, status}};
+  \node[classe] (cost) at (6.2,1.4) {\umlclasse{Cost}{
+    \underline{id} : int\\ label, category\\ amount\_eur\\ recurring}};
+  \node[classe] (ben) at (6.2,-1.7) {\umlclasse{Benefit}{
+    \underline{id} : int\\ \textit{kpi\_id} FK\\ annual\_amount\_eur\\ realization\_rate}};
+  \node[classe] (kpi) at (6.2,-4.8) {\umlclasse{KPI}{
+    \underline{id} : int\\ name, unit\\ baseline, target\\ current\_value}};
+  \node[classe] (meas) at (6.2,-7.6) {\umlclasse{Measurement}{
+    \underline{id} : int\\ measured\_on, value\\ source}};
+  \draw[lien] (proj) -- node[txt] {1..*} (stage);
+  \draw[lien] (proj) -- node[txt] {0..*} (ms);
+  \draw[lien] (proj) -- node[txt, pos=0.6] {0..*} (task);
+  \draw[lien] (proj) -- node[txt, pos=0.6] {0..*} (issue);
+  \draw[lien] (proj) -- node[txt, pos=0.6] {0..*} (risk);
+  \draw[lien] (risk) -- node[txt] {0..*} (mit);
+  \draw[lien] (proj) -- node[txt] {0..*} (cost);
+  \draw[lien] (proj) -- node[txt] {0..*} (ben);
+  \draw[lien] (ben) -- node[txt] {0..1} (kpi);
+  \draw[lien] (kpi) -- node[txt] {0..*} (meas);
 \end{tikzpicture}
-\caption{Domaine C — Cycle de vie des projets et valorisation}
+\caption{Domaine D — Cycle de vie des projets et valorisation}
 \label{fig:classes-projets}
 \end{figure}
 
@@ -454,28 +592,19 @@ elle est produite par un moteur de règles, non par un modèle.
 projet. Dans le jeu de démonstration ils le sont à l'opportunité, ce qui permet de
 calculer un business case avant même que le projet n'existe.
 
-\subsection{Domaine D — Gouvernance documentaire et audit}
+\subsection{Domaine E — Traçabilité et services transverses}
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[scale=0.92, transform shape, every node/.style={font=\scriptsize}]
-  \node[classe] (doc) at (0,0) {\umlclasse{Document}{
-    \underline{id} : int\\ \textit{organization\_id} FK\\ \textit{opportunity\_id} FK\\ \textit{project\_id} FK\\ code, title, doc\_type\\ status, current\_version\\ author}};
-  \node[classe] (ver) at (5.4,1.2) {\umlclasse{Version}{
-    \underline{id} : int\\ \textit{document\_id} FK\\ number, label\\ content : JSON\\ change\_summary\\ created\_by, created\_at}};
-  \node[classe] (app) at (5.4,-1.6) {\umlclasse{Approval}{
-    \underline{id} : int\\ \textit{document\_id} FK\\ \textit{opportunity\_id} FK\\ \textit{project\_id} FK\\ \textit{approver\_user\_id} FK\\ stage\_code, committee\\ decision, decided\_on}};
-  \node[classe] (log) at (0,-4.2) {\umlclasse{AuditLog — insertion seule}{
-    \underline{id} : int\\ organization\_id, user\_id\\ user\_email\\ action, entity\_type\\ entity\_id, entity\_label\\ old\_value : JSON\\ new\_value : JSON\\ ip\_address, created\_at}};
-  \node[classe] (notif) at (6,-4.6) {\umlclasse{Notification}{
-    \underline{id} : int\\ \textit{organization\_id} FK\\ \textit{user\_id} FK\\ title, body, level\\ entity\_type, entity\_id\\ is\_read}};
-
-  \draw[lien] (doc.east) -- node[midway, above, font=\tiny] {1..*} (ver.west);
-  \draw[lien] (doc.east) -- node[midway, below, font=\tiny] {1..*} (app.west);
-  \draw[lien, dashed, draw=medicaAmber] (log.north) -- node[midway, right, font=\tiny, text=medicaAmber]
-    {trace toute écriture} (doc.south);
+\begin{tikzpicture}[scale=0.95, transform shape]
+  \node[classe] (log) at (0,0) {\umlclasse{AuditLog — insertion seule}{
+    \underline{id} : int\\ organization\_id, user\_id, user\_email\\ action, entity\_type, entity\_id\\ old\_value, new\_value : JSON\\ ip\_address, created\_at}};
+  \node[classe] (notif) at (5.9,0) {\umlclasse{Notification}{
+    \underline{id} : int\\ \textit{user\_id} FK\\ title, body, level\\ entity\_type, entity\_id\\ is\_read}};
+  \node[classe] (seq) at (10.6,0) {\umlclasse{CodeSequence}{
+    \underline{organization\_id}\\ \underline{prefix}, \underline{year}\\ last\_value}};
 \end{tikzpicture}
-\caption{Domaine D — Documents versionnés, approbations et journal d'audit}
+\caption{Domaine E — Journal d'audit, notifications et compteurs de codes}
 \label{fig:classes-audit}
 \end{figure}
 
@@ -484,89 +613,116 @@ survivre à la suppression de l'entité qu'elle décrit : si l'opportunité est 
 trace de sa suppression doit subsister. Les identifiants y sont donc de simples entiers,
 sans contrainte référentielle.
 
+\code{CodeSequence} attribue les codes comme \code{OPP-2026-014}. Un compteur par
+organisation et par année évite que deux créations simultanées reçoivent le même code,
+et qu'un code soit réutilisé après une suppression.
+
 \section{Architecture technique}
+\label{sec:architecture}
 
 \subsection{Vue d'ensemble}
 
+La plateforme est une seule application, sans service externe : ni file de messages, ni
+envoi de courrier, ni appel à un modèle. Une seule équipe, une seule base et des
+transactions qui couvrent plusieurs domaines rendaient les microservices plus coûteux
+qu'utiles. Le découpage en couches garde la possibilité d'extraire un module plus tard.
+
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[node distance=0.65cm, scale=0.95, transform shape]
-  \node[blocsombre, text width=3.4cm] (user) {\textbf{Utilisateur}\\\scriptsize navigateur};
-
-  \node[bloc, below=of user, text width=10.5cm, fill=medicaSoft, draw=medicaGreen] (front)
-    {\textbf{Frontend React 18 + TypeScript} \\[2pt]
-     \scriptsize Vite · React Router · TanStack Query · Recharts · axios};
-
-  \node[bloc, below=of front, text width=10.5cm, fill=white, draw=medicaTeal] (api)
-    {\textbf{API REST — 99 endpoints sous \code{/api/v1}} \\[2pt]
-     \scriptsize JSON · OpenAPI sur \code{/docs} · CORS restreint aux origines déclarées};
-
-  \node[bloc, below=of api, text width=10.5cm, fill=white, draw=medicaGreen] (fastapi)
-    {\textbf{FastAPI} — routers par module (M1 à M12) \\[2pt]
-     \scriptsize Dépendances : session, utilisateur courant, permission, périmètre};
-
-  \node[bloc, below=of fastapi, text width=10.5cm, fill=medicaSoft, draw=medicaGreen] (services)
-    {\textbf{Services métier} — sans dépendance à FastAPI \\[2pt]
-     \scriptsize readiness · recommendation · scoring · crossing · value · questionnaire · audit};
-
-  \node[bloc, below=of services, text width=10.5cm, fill=white, draw=medicaTeal] (orm)
-    {\textbf{SQLAlchemy 2.0} — 34 tables, sessions par requête \\[2pt]
-     \scriptsize Migrations versionnées par Alembic};
-
-  \node[blocsombre, below=of orm, text width=10.5cm] (db)
-    {\textbf{PostgreSQL} \\[2pt]\scriptsize Filtrage \code{organization\_id} sur toute table métier};
-
-  \draw[flechevert] (user) -- (front);
-  \draw[flechevert] (front) -- node[right, font=\scriptsize, text=medicaMuted] {HTTPS + jeton JWT} (api);
-  \draw[flechevert] (api) -- (fastapi);
-  \draw[flechevert] (fastapi) -- (services);
-  \draw[flechevert] (services) -- (orm);
-  \draw[flechevert] (orm) -- (db);
-
-  % éléments transverses
-  \node[bloc, right=1.1cm of fastapi, text width=2.6cm, fill=medicaBg, draw=medicaAmber, font=\scriptsize]
-    (sec) {\textbf{Sécurité}\\ JWT HS256\\ bcrypt\\ RBAC\\ périmètre};
-  \draw[fleche, dashed, draw=medicaAmber] (sec) -- (fastapi);
-
-  \node[bloc, right=1.1cm of db, text width=2.6cm, fill=medicaBg, draw=medicaTeal, font=\scriptsize]
-    (docker) {\textbf{Docker}\\ postgres:16\\ backend\\ frontend};
-  \draw[fleche, dashed, draw=medicaTeal] (docker) -- (db);
+\begin{tikzpicture}[node distance=0.5cm, scale=0.95, transform shape]
+  \node[blocsombre, text width=11.5cm] (front)
+    {\textbf{Interface React 18 et TypeScript} \\[1pt]
+     \scriptsize écrans par domaine · TanStack Query · graphiques SVG écrits à la main};
+  \node[blocaccent, below=0.95cm of front, text width=11.5cm] (routers)
+    {\textbf{api/routers} — 105 endpoints \\[1pt]
+     \scriptsize lire la demande, exiger une permission, appeler un service};
+  \node[bloc, below=of routers, text width=11.5cm, draw=medicaAccent] (services)
+    {\textbf{services} — cas d'usage \\[1pt]
+     \scriptsize enchaîner les étapes, journaliser, notifier};
+  \node[bloc, below left=0.6cm and -5.4cm of services, text width=5.2cm, draw=medicaTeal] (domain)
+    {\textbf{domain} — règles pures \\[1pt]
+     \scriptsize score, readiness, valeur,\\ qualification, circuit de décision};
+  \node[bloc, below right=0.6cm and -5.4cm of services, text width=5.2cm, draw=medicaAmber] (repo)
+    {\textbf{repositories} — requêtes \\[1pt]
+     \scriptsize toujours bornées à l'organisation\\ et au périmètre de l'utilisateur};
+  \node[bloc, below=0.6cm of repo, text width=5.2cm] (models)
+    {\textbf{models} — 36 tables \\[1pt] \scriptsize SQLAlchemy 2, migrations Alembic};
+  \node[blocsombre, below=0.6cm of models, text width=5.2cm] (db) {\textbf{PostgreSQL 16}};
+  \draw[flecheaccent] (front) -- node[right, font=\scriptsize, text=medicaMuted] {JSON sur \code{/api/v1}, cookie de session} (routers);
+  \draw[flecheaccent] (routers) -- (services);
+  \draw[flecheaccent] (services.south -| domain) -- (domain.north);
+  \draw[flecheaccent] (services.south -| repo) -- (repo.north);
+  \draw[fleche] (repo) -- (domain);
+  \draw[flecheaccent] (repo) -- (models);
+  \draw[flecheaccent] (models) -- (db);
 \end{tikzpicture}
-\caption{Architecture en couches de la plateforme}
+\caption{Architecture en couches : chacune n'appelle que celles du dessous}
 \label{fig:architecture}
 \end{figure}
 
-\subsection{Frontend}
-
-L'interface est une application monopage construite avec React~18 et TypeScript,
-servie par Vite. Le routage est assuré par React Router, les appels réseau par axios
-encapsulé dans des hooks TanStack Query, et les graphiques par Recharts.
-
-Le point structurant est que \emph{la navigation dérive des permissions}. Le composant
-\code{Layout} filtre les entrées de menu selon les permissions renvoyées par
-\code{/auth/me} ; une entrée n'apparaît que si son écran est réellement accessible. Le
-même principe gouverne les boutons d'action.
-
 \subsection{Backend}
 
-L'API est écrite en Python~3.12 avec FastAPI. Elle est organisée en dix routers, un par
-domaine fonctionnel, montés sous le préfixe \code{/api/v1}.
+L'API est écrite en Python~3.12 avec FastAPI. Dix routers, un par domaine fonctionnel,
+sont montés sous le préfixe \code{/api/v1}. Chaque couche a un seul rôle, et certains
+contenus lui sont interdits.
 
-La logique métier vit dans sept services qui n'importent rien de FastAPI. Cette
-séparation a une conséquence pratique : les formules de readiness, de score et de ROI
-se testent en appelant directement les fonctions, sans serveur HTTP ni base de données.
+\begin{table}[H]
+\centering
+\caption{Les couches du backend}
+\label{tab:couches}
+\small
+\begin{tabular}{@{}L{2.7cm} L{6.4cm} L{4.8cm}@{}}
+\toprule
+\textbf{Couche} & \textbf{Ce qu'on y trouve} & \textbf{Ce qui y est interdit} \\
+\midrule
+\code{api/routers}  & Une route par action, sa permission, son schéma de réponse & SQLAlchemy, dépôts, règles métier \\
+\code{services}     & Soumettre une fiche, franchir une gate, construire un tableau de bord & FastAPI, écriture de requêtes SQL \\
+\code{domain}       & Calculs et règles, testables sans base & Base de données, HTTP \\
+\code{repositories} & Lectures et écritures bornées, agrégats SQL & Décisions métier, HTTP \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ces interdits ne reposent pas sur la discipline. Un test, \code{test\_architecture.py},
+relit les imports de chaque fichier et échoue au premier écart.
+
+\textbf{L'idée centrale.} Un dépôt ne peut pas être construit sans le périmètre de
+l'utilisateur. Ses méthodes de lecture l'appliquent d'office. Oublier le filtre de
+département, cause classique de fuite, n'est donc plus une erreur qu'on commet par
+distraction. Quelques lectures portent volontairement sur toute l'organisation, par
+exemple pour repérer un doublon : elles passent par une méthode au nom distinct,
+\code{tenant}, facile à retrouver lors d'une relecture.
+
+\subsection{Frontend}
+
+L'interface est une application monopage construite avec React~18 et TypeScript. Le code
+est rangé par domaine : un dossier par sujet, avec ses écrans et ses appels à l'API.
+
+\begin{itemize}
+  \item \textbf{La navigation dérive des permissions.} Une entrée de menu n'apparaît que
+    si son écran est réellement accessible. C'est un confort : l'autorisation qui compte
+    est celle de l'API.
+  \item \textbf{Les types viennent de l'API.} Ils sont générés depuis sa description
+    OpenAPI. Un champ renommé côté serveur casse la compilation, pas l'écran d'un
+    utilisateur.
+  \item \textbf{Filtres, tri et onglets vivent dans l'adresse.} Une vue se partage par
+    son lien.
+  \item \textbf{Les graphiques n'utilisent aucune bibliothèque.} Ils sont écrits en SVG
+    et en CSS. Presque tous proposent leurs chiffres en tableau, et aucun ne repose sur
+    la seule couleur.
+\end{itemize}
 
 \subsection{Base de données}
 
-PostgreSQL héberge les 34~tables. Le schéma est versionné par trois migrations Alembic,
-écrites pour s'appliquer sur une base déjà peuplée. La troisième, qui a introduit les
-périmètres, crée les colonnes avec une valeur par défaut serveur le temps de la reprise,
-recopie les rattachements existants depuis \code{department\_id}, puis retire la valeur
-par défaut.
+PostgreSQL héberge les 36~tables. Le schéma est versionné par cinq migrations Alembic,
+écrites pour s'appliquer sur une base déjà peuplée : schéma initial, criticité des
+dimensions, rôles et périmètres, sécurité, circuit de décision. La quatrième, par
+exemple, renumérote les codes en double avant de poser la contrainte d'unicité qui les
+interdit.
 
 \subsection{API}
 
-L'API compte 99~endpoints répartis comme suit.
+L'API compte 105~endpoints, tous décrits automatiquement au format OpenAPI.
 
 \begin{table}[H]
 \centering
@@ -577,33 +733,62 @@ L'API compte 99~endpoints répartis comme suit.
 \toprule
 \textbf{Préfixe} & \textbf{Nombre} & \textbf{Objet} \\
 \midrule
+\code{/projects}      & 19 & Projets, phases, jalons, tâches, risques, incidents, gates \\
 \code{/org}           & 18 & Organisation, sites, départements, utilisateurs, rôles \\
-\code{/projects}      & 16 & Projets, phases, jalons, tâches, risques, gates \\
 \code{/crossings}     & 14 & Processus, applications, données, dépendances, doublons \\
 \code{/opportunities} & 12 & Opportunités, qualification, priorisation \\
 \code{/value}         &  9 & Coûts, bénéfices, mesures, business case \\
 \code{/diagnostic}    &  8 & Campagnes, réponses, readiness \\
-\code{/sheets}        &  7 & Fiches projet, versions, approbations, export \\
-\code{/auth}          &  5 & Connexion, profil, mot de passe \\
-\code{/admin}         &  4 & Journal d'audit, notifications \\
+\code{/sheets}        &  8 & Fiches projet, versions, soumission, décisions, export \\
+\code{/auth}          &  6 & Connexion, déconnexion, profil, mot de passe \\
+\code{/admin}         &  5 & Journal d'audit, notifications \\
 \code{/dashboards}    &  4 & Agrégations Direction, département, portefeuille \\
 Système               &  2 & Sonde de santé et racine \\
 \midrule
-\textbf{Total}        & \textbf{99} & \\
+\textbf{Total}        & \textbf{105} & \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Déploiement}
 
-Un fichier \code{docker-compose.yml} décrit trois services : PostgreSQL~16 avec sonde
-de santé et volume persistant, le backend construit depuis \code{backend/Dockerfile}, et
-le frontend depuis \code{frontend/Dockerfile}. Le backend attend que la base soit saine
-avant de démarrer.
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.92, transform shape]
+  \node[bloc, text width=2.1cm] (u) at (0,0) {Navigateur};
+  \node[bloc, dashed, text width=2.1cm] (tls) at (3.4,0) {Proxy HTTPS\\\scriptsize à fournir};
+  \node[blocaccent, text width=2.6cm] (web) at (7.4,0) {\textbf{web}\\\scriptsize nginx : interface\\ et relais \code{/api}};
+  \node[bloc, draw=medicaAccent, text width=2.3cm] (back) at (11.4,0) {\textbf{backend}\\\scriptsize uvicorn};
+  \node[bloc, draw=medicaTeal, text width=2.6cm] (mig) at (7.4,-2.8) {\textbf{migrations}\\\scriptsize alembic,\\ puis s'arrête};
+  \node[blocsombre, text width=2.3cm] (db) at (11.4,-2.8) {\textbf{db}\\\scriptsize PostgreSQL 16};
+  \begin{scope}[on background layer]
+    \draw[draw=medicaBorder, fill=medicaBg, rounded corners=8pt] (5.6,-4.0) rectangle (13.1,1.7);
+  \end{scope}
+  \node[font=\scriptsize\bfseries, text=medicaDeep, anchor=west] at (5.8,1.4) {Docker Compose};
+  \draw[flecheaccent] (u) -- (tls);
+  \draw[flecheaccent] (tls) -- (web);
+  \draw[flecheaccent] (web) -- (back);
+  \draw[flecheaccent] (back) -- (db);
+  \draw[fleche] (mig) -- (db);
+  \draw[fleche, dashed] (mig) -- node[txt, sloped, fill=medicaBg] {doit réussir avant} (back);
+\end{tikzpicture}
+\caption{Mise en service avec Docker Compose}
+\label{fig:deploiement}
+\end{figure}
 
-\begin{remarque}[Sur la version de PostgreSQL]
-Le fichier Docker déclare \code{postgres:16-alpine}. L'instance utilisée pendant le
-développement est une PostgreSQL~12.4 installée localement. Aucune fonctionnalité
-spécifique à la version~16 n'est employée, mais cet écart mérite d'être connu avant une
-mise en production.
+\begin{itemize}
+  \item \textbf{Une seule porte d'entrée.} Seul \code{web} publie un port. L'interface et
+    l'API partagent la même adresse, ce qui permet au cookie de rester strict et évite
+    toute ouverture CORS.
+  \item \textbf{Aucun secret par défaut.} Compose refuse de démarrer sans mot de passe de
+    base ni clé de signature.
+  \item \textbf{Peu de privilèges.} Ni le backend ni nginx ne tournent en root.
+  \item \textbf{La démonstration est à part}, dans son propre fichier Compose, avec sa
+    propre base.
+\end{itemize}
+
+\begin{remarque}[Où cela a été vérifié]
+Docker n'était pas disponible sur le poste de développement. La construction des images,
+une première installation et le démarrage de la démonstration sont vérifiés par
+l'intégration continue. Aucun déploiement chez un hébergeur n'a encore eu lieu.
 \end{remarque}

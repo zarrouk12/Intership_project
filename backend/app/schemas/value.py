@@ -5,7 +5,7 @@ from datetime import date
 
 from pydantic import BaseModel, Field
 
-from app.schemas.common import ORMModel
+from app.schemas.common import Amount, ORMModel, StrictModel, Title
 
 
 class CostBase(BaseModel):
@@ -20,8 +20,9 @@ class CostBase(BaseModel):
     opportunity_id: int | None = None
 
 
-class CostCreate(CostBase):
-    pass
+class CostCreate(CostBase, StrictModel):
+    label: Title
+    amount_eur: Amount = 0.0
 
 
 class CostOut(ORMModel, CostBase):
@@ -43,8 +44,9 @@ class BenefitBase(BaseModel):
     opportunity_id: int | None = None
 
 
-class BenefitCreate(BenefitBase):
-    pass
+class BenefitCreate(BenefitBase, StrictModel):
+    label: Title
+    annual_amount_eur: Amount = 0.0
 
 
 class BenefitOut(ORMModel, BenefitBase):
@@ -62,8 +64,8 @@ class MeasurementBase(BaseModel):
     comment: str | None = None
 
 
-class MeasurementCreate(MeasurementBase):
-    pass
+class MeasurementCreate(MeasurementBase, StrictModel):
+    value: float = Field(allow_inf_nan=False)
 
 
 class MeasurementOut(ORMModel, MeasurementBase):

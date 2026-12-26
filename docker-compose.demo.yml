@@ -1,0 +1,20 @@
+# Démonstration, à superposer à l'installation de production :
+#   docker compose -f docker-compose.yml -f docker-compose.demo.yml up --build -d
+#
+# Charge le jeu de données fictif et affiche ses comptes à la connexion. Base séparée,
+# pour ne jamais mêler comptes de démonstration et données réelles.
+name: medicacom-demo
+
+x-demo: &demo
+  ENVIRONMENT: development
+  DEMO_MODE: "true"
+  DEMO_PASSWORD: ${DEMO_PASSWORD:?à définir dans .env}
+
+services:
+  migrations:
+    # Le jeu n'est chargé qu'une fois : s'il est déjà là, la commande ne change rien.
+    command: ["sh", "-c", "alembic upgrade head && python -m app.seed"]
+    environment: *demo
+
+  backend:
+    environment: *demo

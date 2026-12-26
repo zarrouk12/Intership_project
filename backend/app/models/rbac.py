@@ -12,7 +12,6 @@ donnees anterieures a la mise en place du perimetre restent exploitables.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import List
 
 from sqlalchemy import (
     Boolean,
@@ -70,7 +69,7 @@ class Permission(Base, TimestampMixin):
     #: Regroupement fonctionnel affiche dans l'ecran d'administration.
     group: Mapped[str | None] = mapped_column(String(60))
 
-    roles: Mapped[List["Role"]] = relationship(secondary=role_permission, back_populates="permissions")
+    roles: Mapped[list[Role]] = relationship(secondary=role_permission, back_populates="permissions")
 
 
 class Role(Base, TimestampMixin):
@@ -95,10 +94,10 @@ class Role(Base, TimestampMixin):
     #: Role reserve aux collaborateurs Medicacom, non attribuable dans un tenant client.
     is_platform: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
-    permissions: Mapped[List[Permission]] = relationship(
+    permissions: Mapped[list[Permission]] = relationship(
         secondary=role_permission, back_populates="roles", lazy="selectin"
     )
-    users: Mapped[List["User"]] = relationship(secondary=user_role, back_populates="roles")
+    users: Mapped[list[User]] = relationship(secondary=user_role, back_populates="roles")
 
     @property
     def permission_codes(self) -> list[str]:
@@ -121,15 +120,17 @@ class User(Base, TimestampMixin):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     #: Collaborateur Medicacom : franchit la frontiere des organisations.
     is_superuser: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    #: Incrémentée pour révoquer d'un coup toutes les sessions ouvertes.
+    token_version: Mapped[int] = mapped_column(Integer, default=1, server_default="1", nullable=False)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    roles: Mapped[List[Role]] = relationship(
+    roles: Mapped[list[Role]] = relationship(
         secondary=user_role, back_populates="users", lazy="selectin"
     )
-    departments: Mapped[List["Department"]] = relationship(  # noqa: F821
+    departments: Mapped[list[Department]] = relationship(  # noqa: F821
         secondary=user_department, lazy="selectin"
     )
-    sites: Mapped[List["Site"]] = relationship(secondary=user_site, lazy="selectin")  # noqa: F821
+    sites: Mapped[list[Site]] = relationship(secondary=user_site, lazy="selectin")  # noqa: F821
 
     # ---------------------------------------------------------------- droits effectifs
     @property
